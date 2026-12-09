@@ -1,0 +1,445 @@
+import React, { useEffect, useRef } from 'react'
+import L from 'leaflet'
+
+function getSeverityColor(val, min, max) {
+  const ratio = Math.max(0, Math.min(1, (val - min) / (max - min || 1)))
+  if (ratio < 0.33) return '#22c55e' // green
+  if (ratio < 0.66) return '#f59e0b' // amber
+  return '#ef4444' // crimson
+}
+
+const ROUTE_COLORS = {
+  '1': '#EE352E', '2': '#EE352E', '3': '#EE352E',
+  '4': '#00933C', '5': '#00933C', '6': '#00933C',
+  '7': '#B933AD',
+  'A': '#0039A6', 'C': '#0039A6', 'E': '#0039A6',
+  'B': '#FF6319', 'D': '#FF6319', 'F': '#FF6319', 'M': '#FF6319',
+  'G': '#6CBE45',
+  'J': '#996633', 'Z': '#996633',
+  'L': '#A7A9AC',
+  'N': '#FCCC0A', 'Q': '#FCCC0A', 'R': '#FCCC0A', 'W': '#FCCC0A',
+}
+
+export default function SubwayMap({
+  geojson,
+  stations,
+  lineStatsMap,
+  novelFixes,
+  activeFixes,
+  selectedLine,
+  selectedFix,
+  selectedStation,
+  resetViewTick,
+  mapMode,
+  showStations,
+  showFixes,
+  liveTrains = [],
+  showTrains = true,
+  liveAlertPins = [],
+  selectedAlert = null,
+  stationSafetyMap = {},
+  bikeDocks = [],
+  showBikeDocks = false,
+  selectedBikeDock = null,
+  onSelectLine,
+  onSelectFix,
+  onSelectAlert,
+  onSelectBikeDock,
+}) {
+  const mapContainerRef = useRef(null)
+  const mapRef = useRef(null)
+  const linesLayerRef = useRef(null)
+  const stationsLayerRef = useRef(null)
+  const trainsLayerRef = useRef(null)
+  const alertsLayerRef = useRef(null)
+  const fixesLayerRef = useRef(null)
+  const bikesLayerRef = useRef(null)
+
+  useEffect(() => {
+    if (mapRef.current) return
+    const map = L.map(mapContainerRef.current, {
+      center: [40.7306, -73.965],
+      zoom: 12,
+      minZoom: 10,
+      maxZoom: 16,
+      zoomControl: false,
+      preferCanvas: true,
+    })
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
+    map.attributionControl.setPrefix(false)
+
+    // Native dark basemap (crisper than inverting light tiles) + label overlay.
+    const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/'
+    L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: '&copy; Esri, HERE, Garmin &middot; &copy; OpenStreetMap',
+      maxZoom: 16,
+      maxNativeZoom: 16,
+    }).addTo(map)
+    L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16,
+      opacity: 0.8,
+    }).addTo(map)
+
+    linesLayerRef.current = L.layerGroup().addTo(map)
+    stationsLayerRef.current = L.layerGroup().addTo(map)
+    trainsLayerRef.current = L.layerGroup().addTo(map)
+    alertsLayerRef.current = L.layerGroup().addTo(map)
+    fixesLayerRef.current = L.layerGroup().addTo(map)
+    bikesLayerRef.current = L.layerGroup().addTo(map)
+
+    mapRef.current = map
+    return () => {
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  // Render Subway Lines GeoJSON
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = linesLayerRef.current
+    if (!map || !layer || !geojson) return
+
+    layer.clearLayers()
+
+    L.geoJSON(geojson, {
+      style: (feature) => {
+        const statKey = feature.properties.stat_key
+        const stats = lineStatsMap[statKey]
+        const alertRoutes = selectedAlert?.routes || []
+        const matchesAlert =
+          alertRoutes.length > 0 &&
+          (alertRoutes.includes(statKey) ||
+            (statKey === 'JZ' && (alertRoutes.includes('J') || alertRoutes.includes('Z'))))
+        const isSelected = selectedAlert ? matchesAlert : !selectedLine || statKey === selectedLine
+
+        let color = feature.properties.color || '#64748b'
+        let weight = isSelected ? (matchesAlert ? 6 : 4) : 2
+        let opacity = isSelected ? (matchesAlert ? 0.98 : 0.88) : 0.14
+
+        if (mapMode === 'delays' && stats) {
+          color = getSeverityColor(stats.ttm_delays, 10000, 41000)
+          weight = isSelected ? 2.5 + (stats.ttm_delays / 41000) * 4 : 2
+        } else if (mapMode === 'downtime' && stats) {
+          color = getSeverityColor(stats.planned_row_delays, 1500, 9600)
+          weight = isSelected ? 2.5 + (stats.planned_row_delays / 9600) * 4 : 2
+        } else if (mapMode === 'otp' && stats) {
+          color = getSeverityColor(1 - stats.otp_pct, 0.10, 0.29)
+          weight = isSelected ? 4.5 : 2
+        } else if (mapMode === 'safety' && stats) {
+          color = getSeverityColor(stats.police_medical_delays, 800, 5200)
+          weight = isSelected ? 2.5 + (stats.police_medical_delays / 5200) * 4 : 2
+        }
+
+        if (matchesAlert) {
+          color = '#f59e0b'
+          weight = 6
+          opacity = 0.98
+        }
+
+        return { color, weight, opacity }
+      },
+      onEachFeature: (feature, lyr) => {
+        const statKey = feature.properties.stat_key
+        const stats = lineStatsMap[statKey]
+        lyr.on('click', () => {
+          onSelectLine(statKey === selectedLine ? null : statKey)
+        })
+        if (stats) {
+          lyr.bindTooltip(
+            `<div class="text-xs font-sans">
+              <div class="font-bold text-white">${stats.name}</div>
+              <div class="text-slate-300">Delayed Trains (1 yr): <span class="text-rose-300 font-semibold">${stats.ttm_delays.toLocaleString()}</span></div>
+              <div class="text-slate-300">On-Time Rate: <span class="text-amber-300 font-semibold">${(stats.otp_pct * 100).toFixed(0)}%</span></div>
+              <div class="text-slate-300">Police/Medical Delays: <span class="text-sky-300 font-semibold">${stats.police_medical_delays.toLocaleString()}</span></div>
+            </div>`,
+            { sticky: true, direction: 'top', opacity: 0.95 }
+          )
+        }
+      },
+    }).addTo(layer)
+  }, [geojson, lineStatsMap, selectedLine, selectedAlert, mapMode, onSelectLine])
+
+  // Render Stations
+  useEffect(() => {
+    const layer = stationsLayerRef.current
+    if (!layer || !stations) return
+    layer.clearLayers()
+    if (!showStations) return
+
+    stations.forEach((st) => {
+      const matchesLine =
+        !selectedLine ||
+        st.routes.includes(selectedLine) ||
+        (selectedLine === 'JZ' && (st.routes.includes('J') || st.routes.includes('Z'))) ||
+        (selectedLine.startsWith('S ') && st.routes.includes('S'))
+
+      if (selectedLine && !matchesLine) return
+
+      const isHub = st.routes.length >= 3
+      const safetyInfo = stationSafetyMap[st.id]
+      const safetyScore = safetyInfo?.safetyScore
+      const safetyColor =
+        safetyScore >= 8.0 ? '#10b981' : safetyScore >= 6.2 ? '#f59e0b' : '#f43f5e'
+      const isSafetyMode = mapMode === 'safety' && safetyInfo
+
+      const marker = L.circleMarker([st.lat, st.lon], {
+        radius: isSafetyMode ? (isHub ? 6 : 4.5) : isHub ? 4.5 : 2.8,
+        color: isSafetyMode ? '#090b10' : isHub ? '#f8fafc' : '#94a3b8',
+        weight: isHub ? 1.5 : 1,
+        fillColor: isSafetyMode ? safetyColor : isHub ? '#0ea5e9' : '#1e293b',
+        fillOpacity: isSafetyMode || selectedLine ? 0.95 : 0.72,
+      })
+
+      marker.bindPopup(
+        `<div class="text-xs space-y-1 min-w-[190px]">
+          <div class="font-bold text-sm text-white">${st.name}</div>
+          <div class="text-slate-400">${st.line_name} • ${st.structure}</div>
+          ${
+            safetyInfo
+              ? `<div class="flex items-center justify-between pt-1 border-t border-slate-800">
+                   <span class="text-slate-300">Safety Score:</span>
+                   <span class="font-bold" style="color:${safetyColor}">${safetyInfo.safetyScore} / 10 (${safetyInfo.safetyLabel})</span>
+                 </div>`
+              : ''
+          }
+          <div class="flex flex-wrap gap-1 pt-1">
+            ${st.routes.map((r) => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-100 font-bold">${r}</span>`).join('')}
+          </div>
+          <div class="text-[11px] text-slate-300 pt-1">
+            ADA Accessible: <span class="${st.ada ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${st.ada ? 'Yes' : 'No'}</span>
+          </div>
+        </div>`
+      )
+      marker.addTo(layer)
+    })
+  }, [stations, selectedLine, showStations, mapMode, stationSafetyMap])
+
+  // Render Live Moving Trains (GTFS-RT)
+  useEffect(() => {
+    const layer = trainsLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    if (!showTrains || !liveTrains.length) return
+
+    liveTrains.forEach((tr) => {
+      const matchesLine =
+        !selectedLine ||
+        tr.route === selectedLine ||
+        (selectedLine === 'JZ' && (tr.route === 'J' || tr.route === 'Z')) ||
+        (selectedLine.startsWith('S ') && tr.route.includes('S'))
+
+      if (!matchesLine) return
+
+      const bg = ROUTE_COLORS[tr.route] || '#71717a'
+      const isYellow = ['N', 'Q', 'R', 'W'].includes(tr.route)
+      const marker = L.circleMarker([tr.lat, tr.lon], {
+        radius: selectedLine ? 6 : 4.5,
+        color: '#ffffff',
+        weight: 1.5,
+        fillColor: bg,
+        fillOpacity: 0.95,
+      })
+
+      marker.bindTooltip(
+        `<div class="text-xs font-sans">
+          <div class="font-bold" style="color:${isYellow ? '#fde047' : '#fff'}">${tr.route} Train (${tr.dir === 'N' ? 'Northbound' : tr.dir === 'S' ? 'Southbound' : 'Live'})</div>
+          <div class="text-slate-300">${tr.status === 'STOPPED' ? 'At' : 'Approaching'} ${tr.stopName}</div>
+        </div>`,
+        { direction: 'top', offset: [0, -6] }
+      )
+      marker.addTo(layer)
+    })
+  }, [liveTrains, showTrains, selectedLine])
+
+  // Render Live Police / Track / Emergency Alert Pins
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = alertsLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    if (!liveAlertPins.length) return
+
+    let focusedMarker = null
+    let focusedCoords = null
+
+    liveAlertPins.forEach((pin) => {
+      const isPolice = pin.isPolice
+      const isHighlighted = selectedAlert && pin.alertId === selectedAlert.id
+      const iconHtml = `
+        <div class="flex items-center justify-center w-8 h-8 -ml-4 -mt-4 cursor-pointer">
+          <span class="inline-flex items-center justify-center rounded-md font-extrabold shadow-md border transition-transform ${
+            isHighlighted
+              ? 'w-7 h-7 text-xs scale-110 ring-4 ring-amber-400/70 border-white ' +
+                (isPolice ? 'bg-rose-500 text-white' : 'bg-amber-400 text-zinc-950')
+              : 'w-5 h-5 text-[10px] border-white ' +
+                (isPolice ? 'bg-rose-600 text-white' : 'bg-amber-500 text-zinc-950')
+          }">!</span>
+        </div>
+      `
+      const icon = L.divIcon({
+        html: iconHtml,
+        className: '',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      })
+      const marker = L.marker([pin.lat, pin.lon], {
+        icon,
+        zIndexOffset: isHighlighted ? 900 : 450,
+      })
+      marker.on('click', () => {
+        onSelectAlert?.(pin)
+      })
+      marker.bindPopup(
+        `<div class="text-xs space-y-1 max-w-[240px]">
+          <div class="font-bold ${isPolice ? 'text-rose-400' : 'text-amber-300'}">${isPolice ? 'Live Police / Track Incident' : 'Live Service Alert'}</div>
+          <div class="text-white font-semibold">${pin.stationName} (${pin.routes.join(', ')})</div>
+          <div class="text-slate-300 leading-relaxed">${pin.header}</div>
+        </div>`
+      )
+      marker.addTo(layer)
+
+      if (isHighlighted && !focusedMarker) {
+        focusedMarker = marker
+        focusedCoords = [pin.lat, pin.lon]
+      }
+    })
+
+    if (map && focusedMarker && focusedCoords) {
+      map.flyTo(focusedCoords, 14, { duration: 0.75 })
+      focusedMarker.openPopup()
+    }
+  }, [liveAlertPins, selectedAlert, onSelectAlert])
+
+  // Render Novel Engineering Fixes Pins
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = fixesLayerRef.current
+    if (!map || !layer || !novelFixes) return
+    layer.clearLayers()
+    if (!showFixes) return
+
+    novelFixes.forEach((fx) => {
+      const isEnabled = !!activeFixes[fx.id]
+      const isFocused = selectedFix?.id === fx.id
+
+      const iconHtml = `
+        <div class="relative flex items-center justify-center w-7 h-7 -ml-3.5 -mt-3.5 cursor-pointer transition-transform hover:scale-110">
+          <span class="inline-flex items-center justify-center rounded-full w-6 h-6 text-[10px] font-bold shadow-md border ${
+            isEnabled
+              ? 'bg-emerald-500 text-zinc-950 border-white'
+              : isFocused
+              ? 'bg-white text-zinc-950 border-zinc-950 ring-2 ring-white/40'
+              : 'bg-zinc-900 text-zinc-100 border-zinc-400'
+          }">
+            ${fx.id.replace('FIX-', '')}
+          </span>
+        </div>
+      `
+
+      const icon = L.divIcon({
+        html: iconHtml,
+        className: '',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      })
+
+      const marker = L.marker([fx.lat, fx.lon], { icon, zIndexOffset: 500 })
+      marker.on('click', () => {
+        onSelectFix(fx)
+        map.flyTo([fx.lat, fx.lon], 14, { duration: 0.75 })
+      })
+      marker.bindTooltip(
+        `<div class="text-xs max-w-[240px]">
+          <div class="font-bold text-cyan-300">${fx.id}: ${fx.title}</div>
+          <div class="text-slate-300 mt-0.5">${fx.location}</div>
+          <div class="text-emerald-400 font-semibold mt-1">-${(fx.est_delay_reduction_pct * 100).toFixed(0)}% Delays • +${fx.otp_gain_pts} OTP pts</div>
+        </div>`,
+        { direction: 'top', offset: [0, -12] }
+      )
+      marker.addTo(layer)
+    })
+  }, [novelFixes, activeFixes, selectedFix, showFixes, onSelectFix])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selectedFix) return
+    map.flyTo([selectedFix.lat, fxLat(selectedFix)], 14, { duration: 0.75 })
+  }, [selectedFix])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selectedStation) return
+    map.flyTo([selectedStation.lat, selectedStation.lon], 15, { duration: 0.8 })
+  }, [selectedStation])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !resetViewTick) return
+    map.flyTo([40.7306, -73.965], 12, { duration: 0.75 })
+  }, [resetViewTick])
+
+  // Render Citi Bike Docks when Bikes tab is active
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = bikesLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    if (!showBikeDocks || !bikeDocks.length) return
+
+    let focusedMarker = null
+    let focusedCoords = null
+
+    bikeDocks.forEach((dock) => {
+      const isSelected = selectedBikeDock?.id === dock.id
+      const isHigh = dock.renting === 1 && dock.ebikes >= 2 && dock.disabled <= 2
+      const isWarn = dock.renting === 1 && dock.ebikes >= 1 && !isHigh
+      const fill = isHigh ? '#10b981' : isWarn ? '#f59e0b' : '#64748b'
+
+      const marker = L.circleMarker([dock.lat, dock.lon], {
+        radius: isSelected ? 10 : isHigh ? 7.5 : 5.5,
+        color: isSelected ? '#ffffff' : '#090b10',
+        weight: isSelected ? 2.5 : 1.5,
+        fillColor: fill,
+        fillOpacity: 0.95,
+      })
+
+      marker.on('click', () => onSelectBikeDock?.(dock))
+      marker.bindPopup(
+        `<div class="text-xs space-y-1 min-w-[200px]">
+          <div class="font-bold text-sm text-white">${dock.name}</div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-slate-300">Working E-Bikes:</span>
+            <span class="font-bold" style="color:${fill}">${dock.ebikes}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Total Bikes / Open Docks:</span>
+            <span class="text-slate-200">${dock.bikes} / ${dock.docks}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Disabled Bikes Flagged:</span>
+            <span class="${dock.disabled > 0 ? 'text-rose-400 font-semibold' : 'text-emerald-400'}">${dock.disabled}</span>
+          </div>
+        </div>`
+      )
+      marker.addTo(layer)
+
+      if (isSelected) {
+        focusedMarker = marker
+        focusedCoords = [dock.lat, dock.lon]
+      }
+    })
+
+    if (map && focusedMarker && focusedCoords) {
+      map.flyTo(focusedCoords, 15, { duration: 0.75 })
+      focusedMarker.openPopup()
+    }
+  }, [bikeDocks, showBikeDocks, selectedBikeDock, onSelectBikeDock])
+
+  return <div ref={mapContainerRef} className="w-full h-full z-0" />
+}
+
+function fxLat(fx) {
+  return fx.lon
+}

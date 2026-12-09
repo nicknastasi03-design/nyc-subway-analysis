@@ -1,0 +1,2026 @@
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
+import {
+  ArrowUpRight,
+  Bike,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  ChevronRight,
+  Clock,
+  Compass,
+  DollarSign,
+  Download,
+  Info,
+  MapPin,
+  PanelRightClose,
+  PanelRightOpen,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Star,
+  Table2,
+  Train,
+  Users,
+  Wrench,
+} from 'lucide-react'
+import AboutModal from './components/AboutModal'
+import SubwayMap from './components/SubwayMap'
+import SubwayBullet from './components/SubwayBullet'
+import Sparkline from './components/Sparkline'
+import DataTableModal from './components/DataTableModal'
+
+// Transparent everyday-impact assumptions:
+// ~450 riders aboard per delayed train; ~12 min avg delay at ~$35/hr NYC median time value (~$7/rider-trip)
+const RIDERS_PER_TRAIN = 450
+const COST_PER_RIDER_DELAY = 7
+
+function fmtMoney(n) {
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`
+  if (n >= 1e3) return `$${Math.round(n / 1e3)}K`
+  return `$${Math.round(n)}`
+}
+
+function fmtCompact(n) {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`
+  if (n >= 1e3) return `${Math.round(n / 1e3)}K`
+  return `${Math.round(n)}`
+}
+
+const LINE_ALTERNATIVES = {
+  '1': ['2', '3', 'A', 'C'],
+  '2': ['3', '4', '5'],
+  '3': ['2', '4', '5'],
+  '4': ['5', '6', '2'],
+  '5': ['4', '6', '2'],
+  '6': ['4', '5', 'Q'],
+  '7': ['E', 'F', 'N'],
+  'A': ['C', 'D', '1'],
+  'C': ['A', 'E', '1'],
+  'E': ['F', 'M', 'C'],
+  'B': ['D', 'Q', 'C'],
+  'D': ['B', 'F', 'N'],
+  'F': ['M', 'E', 'D'],
+  'M': ['F', 'E', 'R'],
+  'G': ['F', 'A', 'L'],
+  'JZ': ['M', 'A', 'C'],
+  'L': ['G', 'M', '4'],
+  'N': ['Q', 'R', '7'],
+  'Q': ['N', 'B', '6'],
+  'R': ['N', 'Q', 'M'],
+}
+
+function formatAlertEffect(effect, header = '') {
+  const e = (effect || '').toUpperCase()
+  if (e && e !== 'UNKNOWN' && e !== 'UNKNOWN_EFFECT' && e !== 'OTHER_EFFECT') {
+    return e.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  }
+  const h = header.toLowerCase()
+  if (/police|nypd|investigation|unauthorized/.test(h)) return 'Police / NYPD'
+  if (/medical|sick/.test(h)) return 'Medical'
+  if (/skip|no .* bound|bypass/.test(h)) return 'Skipped Stops'
+  if (/mechanical|brake|door/.test(h)) return 'Mechanical'
+  if (/signal/.test(h)) return 'Signal Issue'
+  if (/switch/.test(h)) return 'Switch Issue'
+  if (/local|express|reroute|via the/.test(h)) return 'Service Change'
+  if (/delay|slower/.test(h)) return 'Delays'
+  return 'Service Alert'
+}
+
+function normalizeStationText(s) {
+  return (s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function getCommuterVerdict(otp, alertCount) {
+  if (alertCount > 0 && otp < 0.78) {
+    return {
+      status: 'Expect Delays — Leave Early',
+      tone: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
+      advice: `There ${alertCount === 1 ? 'is 1 active alert' : `are ${alertCount} active alerts`} right now, and this line only runs on time ${Math.round(otp * 100)}% of the time. Budget +10–15 min extra.`,
+    }
+  }
+  if (alertCount > 0) {
+    return {
+      status: 'Active Service Alert',
+      tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      advice: `${alertCount} active MTA alert${alertCount > 1 ? 's' : ''} right now. Check the Live tab before heading down to the platform.`,
+    }
+  }
+  if (otp < 0.76) {
+    return {
+      status: 'Chronically Slow Line',
+      tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      advice: `No active alerts right now, but historically ~${Math.round((1 - otp) * 100)}% of trips are delayed. Budget +8 min on tight commutes.`,
+    }
+  }
+  return {
+    status: 'Good to Ride',
+    tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+    advice: `No active alerts right now and solid ${Math.round(otp * 100)}% on-time reliability.`,
+  }
+}
+
+function getCommuterGrade(otp) {
+  if (otp >= 0.90) return { grade: 'A', color: 'bg-emerald-500 text-zinc-950' }
+  if (otp >= 0.84) return { grade: 'B', color: 'bg-lime-400 text-zinc-950' }
+  if (otp >= 0.78) return { grade: 'C', color: 'bg-amber-400 text-zinc-950' }
+  if (otp >= 0.73) return { grade: 'D', color: 'bg-orange-500 text-zinc-950' }
+  return { grade: 'F', color: 'bg-rose-500 text-white' }
+}
+
+// Time-based count-up (never scroll-scrubbed; skipped for reduced motion).
+function useCountUp(target, ms = 900) {
+  const [val, setVal] = useState(target)
+  const from = useRef(0)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setVal(target); from.current = target; return }
+    const start = performance.now(), a = from.current
+    let raf
+    const tick = (t) => {
+      const k = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - k, 3)
+      setVal(a + (target - a) * e)
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = target
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); from.current = target }
+  }, [target, ms])
+  return val
+}
+
+export default function App({ subwayData, stationsData, parsedGeojson, safetyData }) {
+  const [showAbout, setShowAbout] = useState(false)
+  const [selectedLine, setSelectedLine] = useState(null)
+  const [selectedFix, setSelectedFix] = useState(subwayData.novel_fixes[0])
+  const [selectedStation, setSelectedStation] = useState(null)
+  const [stationQuery, setStationQuery] = useState('')
+  const [resetViewTick, setResetViewTick] = useState(0)
+  const [rideDaysPerWeek, setRideDaysPerWeek] = useState(5)
+  const [tripStakes, setTripStakes] = useState('work') // 'casual' | 'work' | 'strict'
+  const [myCommute, setMyCommute] = useState(() => {
+    try {
+      const saved = localStorage.getItem('nyc_subway_my_commute')
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })
+  const [activeTab, setActiveTab] = useState('alerts') // 'alerts' | 'line' | 'safety' | 'fixes' | 'data'
+  const [layersMenuOpen, setLayersMenuOpen] = useState(false)
+  const [mapMode, setMapMode] = useState('delays') // 'delays' | 'downtime' | 'otp' | 'safety' | 'official'
+  const [showStations, setShowStations] = useState(true)
+  const [showFixes, setShowFixes] = useState(true)
+  const [showTrains, setShowTrains] = useState(true)
+  const [liveTrains, setLiveTrains] = useState([])
+  const [trainWarnings, setTrainWarnings] = useState([])
+  const [trainsUpdated, setTrainsUpdated] = useState('')
+  const [drawerOpen, setDrawerOpen] = useState(true)
+  const [activeFixes, setActiveFixes] = useState({})
+  const [showTableModal, setShowTableModal] = useState(false)
+  const [dataSort, setDataSort] = useState('ttm_delays')
+  const [liveAlerts, setLiveAlerts] = useState(subwayData.live_alerts)
+  const [selectedAlert, setSelectedAlert] = useState(null)
+  const [safetyQuery, setSafetyQuery] = useState('')
+  const [safetySort, setSafetySort] = useState('safest') // 'safest' | 'riskiest'
+  const [alertsLoading, setAlertsLoading] = useState(false)
+  const [alertsUpdated, setAlertsUpdated] = useState('Live Snapshot')
+  const [bikeDocks, setBikeDocks] = useState([])
+  const [bikesLoading, setBikesLoading] = useState(false)
+  const [bikesUpdated, setBikesUpdated] = useState('')
+  const [bikeCenter, setBikeCenter] = useState({ label: 'LIU Brooklyn', lat: 40.6908, lon: -73.9806 })
+  const [bikeQuery, setBikeQuery] = useState('')
+  const [ebikesOnly, setEbikesOnly] = useState(true)
+  const [bikeSort, setBikeSort] = useState('closest') // 'closest' | 'ranked'
+  const [selectedBikeDock, setSelectedBikeDock] = useState(null)
+  const [bikeHistory, setBikeHistory] = useState(() => {
+    try {
+      const saved = localStorage.getItem('nyc_citibike_history_v1')
+      return saved ? JSON.parse(saved) : {}
+    } catch {
+      return {}
+    }
+  })
+
+  const lineStatsMap = useMemo(() => {
+    const m = {}
+    subwayData.lines.forEach((l) => {
+      m[l.line] = l
+    })
+    return m
+  }, [])
+
+  const simulation = useMemo(() => {
+    const enabledFixes = subwayData.novel_fixes.filter((f) => activeFixes[f.id])
+    let baseDelays = 0
+    let simDelays = 0
+    let baseSched = 0
+    let baseOnTime = 0
+    let simOnTime = 0
+    let totalRow = 0
+    let totalMaj = 0
+    const perLineSim = {}
+
+    subwayData.lines.forEach((l) => {
+      baseDelays += l.ttm_delays
+      baseSched += l.sched_trips
+      baseOnTime += l.on_time_trips
+      totalRow += l.planned_row_delays
+      totalMaj += l.ttm_major_incidents
+
+      let remainingFactor = 1.0
+      enabledFixes.forEach((fx) => {
+        if (fx.affected_lines.includes(l.line)) {
+          remainingFactor *= 1 - fx.est_delay_reduction_pct
+        }
+      })
+
+      const newDelays = Math.round(l.ttm_delays * remainingFactor)
+      // Realistic diminishing-returns OTP: late-trip rate drops proportionally to remainingFactor
+      const newOtp = 1.0 - (1.0 - l.otp_pct) * remainingFactor
+      simDelays += newDelays
+      simOnTime += l.sched_trips * newOtp
+
+      perLineSim[l.line] = {
+        simDelays,
+        delaysSaved: l.ttm_delays - newDelays,
+        simOtp: newOtp,
+      }
+    })
+
+    const baseOtp = baseSched ? baseOnTime / baseSched : 0
+    const simOtp = baseSched ? simOnTime / baseSched : 0
+    const dailyDelayedTrains = simDelays / 365
+    const dailyRidersLate = dailyDelayedTrains * RIDERS_PER_TRAIN
+    const dailyCost = dailyRidersLate * COST_PER_RIDER_DELAY
+    const annualMoneySaved = ((baseDelays - simDelays) * RIDERS_PER_TRAIN) * COST_PER_RIDER_DELAY
+
+    return {
+      enabledCount: enabledFixes.length,
+      baseDelays,
+      simDelays,
+      delaysSaved: baseDelays - simDelays,
+      baseOtp,
+      simOtp,
+      totalRow,
+      totalMaj,
+      dailyDelayedTrains,
+      dailyRidersLate,
+      dailyCost,
+      annualMoneySaved,
+      perLineSim,
+    }
+  }, [activeFixes])
+
+  const handleSelectLine = useCallback((line) => {
+    setSelectedLine(line)
+    if (line) {
+      setActiveTab('line')
+      setDrawerOpen(true)
+    }
+  }, [])
+
+  const handleSelectFix = useCallback((fx) => {
+    setSelectedFix(fx)
+    setActiveTab('fixes')
+    setDrawerOpen(true)
+  }, [])
+
+  const toggleFix = (id) => {
+    setActiveFixes((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const toggleAllFixes = () => {
+    const allOn = subwayData.novel_fixes.every((f) => activeFixes[f.id])
+    if (allOn) {
+      setActiveFixes({})
+    } else {
+      const next = {}
+      subwayData.novel_fixes.forEach((f) => {
+        next[f.id] = true
+      })
+      setActiveFixes(next)
+    }
+  }
+
+  const refreshLiveAlerts = async () => {
+    setAlertsLoading(true)
+    try {
+      const res = await fetch('/api/mta-alerts')
+      if (!res.ok) throw new Error('Feed error')
+      const data = await res.json()
+      const parsed = (data.entity || [])
+        .map((ent) => {
+          const alert = ent.alert || {}
+          const tr = (alert.header_text?.translation || []).find((t) =>
+            t.language?.startsWith('en')
+          )
+          const routes = Array.from(
+            new Set((alert.informed_entity || []).map((i) => i.route_id).filter(Boolean))
+          )
+          return {
+            id: ent.id,
+            routes,
+            effect: alert.effect || 'ALERT',
+            cause: alert.cause || '',
+            header: (tr?.text || '').slice(0, 280),
+          }
+        })
+        .filter((a) => a.header || a.routes.length)
+        .slice(0, 60)
+      setLiveAlerts(parsed)
+      setAlertsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+    } catch {
+      setAlertsUpdated('Cached')
+    } finally {
+      setAlertsLoading(false)
+    }
+  }
+
+  const activeLineObj = selectedLine ? lineStatsMap[selectedLine] : subwayData.lines[0]
+  const activeLineSim = activeLineObj ? simulation.perLineSim[activeLineObj.line] : null
+  const activeLineMonthly = activeLineObj ? subwayData.line_monthly[activeLineObj.line] : []
+
+  const activeLineDailyTrains = activeLineObj ? (activeLineSim ? activeLineSim.simDelays : activeLineObj.ttm_delays) / 365 : 0
+  const activeLineDailyRiders = Math.round(activeLineDailyTrains * RIDERS_PER_TRAIN)
+  const activeLineDailyCost = activeLineDailyRiders * COST_PER_RIDER_DELAY
+
+  // Personal Commute Tax & Leave-Early Calculator
+  const commuteCalc = useMemo(() => {
+    if (!activeLineObj) return null
+    const otp = activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct
+    const delayProb = Math.max(0.02, 1 - otp)
+    const stakesMult = tripStakes === 'strict' ? 1.6 : tripStakes === 'work' ? 1.15 : 0.7
+    // Expected delay minutes per delayed trip (~12 min avg, scaled up for lower OTP lines)
+    const avgDelayMin = 10 + delayProb * 14
+    const leaveEarlyMin = Math.max(2, Math.round(delayProb * avgDelayMin * 3.2 * stakesMult))
+    // Annual round-trip commutes: rideDaysPerWeek * 50 weeks * 2 trips/day
+    const annualTrips = rideDaysPerWeek * 50 * 2
+    const annualHoursLost = (annualTrips * delayProb * avgDelayMin) / 60
+    const baseOtp = activeLineObj.otp_pct
+    const baseHoursLost = (annualTrips * Math.max(0.02, 1 - baseOtp) * (10 + (1 - baseOtp) * 14)) / 60
+    const hoursSavedWithFixes = Math.max(0, baseHoursLost - annualHoursLost)
+    return {
+      delayProb,
+      leaveEarlyMin,
+      annualHoursLost,
+      hoursSavedWithFixes,
+    }
+  }, [activeLineObj, activeLineSim, rideDaysPerWeek, tripStakes])
+
+  const sortedDataLines = useMemo(() => {
+    return [...subwayData.lines].sort((a, b) => {
+      if (dataSort === 'otp_pct') return a.otp_pct - b.otp_pct
+      return (b[dataSort] ?? 0) - (a[dataSort] ?? 0)
+    })
+  }, [dataSort])
+
+  const filteredStations = useMemo(() => {
+    const q = stationQuery.trim().toLowerCase()
+    if (q.length < 2) return []
+    return stationsData
+      .filter((s) => s.name.toLowerCase().includes(q))
+      .slice(0, 7)
+  }, [stationQuery])
+
+  const stepFixTour = (dir) => {
+    const idx = subwayData.novel_fixes.findIndex((f) => f.id === selectedFix?.id)
+    const nextIdx = (idx + dir + subwayData.novel_fixes.length) % subwayData.novel_fixes.length
+    setSelectedFix(subwayData.novel_fixes[nextIdx])
+    setActiveTab('fixes')
+  }
+
+  const saveMyCommute = (line, station) => {
+    const payload = { line, station: station || null }
+    setMyCommute(payload)
+    try {
+      localStorage.setItem('nyc_subway_my_commute', JSON.stringify(payload))
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  const loadMyCommute = () => {
+    if (!myCommute) return
+    if (myCommute.station) setSelectedStation(myCommute.station)
+    if (myCommute.line) handleSelectLine(myCommute.line)
+  }
+
+  const filteredAlerts = selectedLine
+    ? liveAlerts.filter(
+        (a) =>
+          a.routes.includes(selectedLine) ||
+          (selectedLine === 'JZ' && (a.routes.includes('J') || a.routes.includes('Z')))
+      )
+    : liveAlerts
+
+  // Poll live GTFS-RT train positions every 30s
+  useEffect(() => {
+    let active = true
+    const loadTrains = async () => {
+      try {
+        const res = await fetch('/api/live-trains')
+        if (!res.ok) return
+        const d = await res.json()
+        if (active && Array.isArray(d.trains)) {
+          setLiveTrains(d.trains)
+          setTrainWarnings(d.warnings || [])
+          setTrainsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    }
+    loadTrains()
+    const timer = setInterval(loadTrains, 30000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  // Match live alerts to station coordinates for map pins (normalizing punctuation like 4 Av-9 St)
+  const liveAlertPins = useMemo(() => {
+    const pins = []
+    const seen = new Set()
+    const policeRe = /police|nypd|unauthorized|trackbed|medical|person struck|investigation/i
+    liveAlerts.forEach((a, idx) => {
+      const alertId = a.id || `alert-${idx}`
+      const isPolice = policeRe.test(a.header) || /POLICE|MEDICAL/i.test(a.cause || '')
+      const headerNorm = ` ${normalizeStationText(a.header)} `
+      const matchedStations = stationsData.filter((st) => {
+        if (!st.name || st.name.length < 4) return false
+        const stNorm = normalizeStationText(st.name)
+        if (stNorm.length < 4) return false
+        const routeMatch =
+          !a.routes.length ||
+          a.routes.some((r) => st.routes.includes(r) || (r === 'S' && st.routes.some((sr) => sr.startsWith('S'))))
+        return routeMatch && headerNorm.includes(` ${stNorm} `)
+      })
+      for (const matched of matchedStations.slice(0, 3)) {
+        const key = `${alertId}:${matched.id}`
+        if (!seen.has(key)) {
+          seen.add(key)
+          pins.push({
+            alertId,
+            stationId: matched.id,
+            lat: matched.lat,
+            lon: matched.lon,
+            stationName: matched.name,
+            routes: a.routes,
+            header: a.header,
+            effect: formatAlertEffect(a.effect, a.header),
+            isPolice,
+          })
+        }
+      }
+    })
+    return pins.slice(0, 50)
+  }, [liveAlerts, stationsData])
+
+  // Compute deterministic 0.0-10.0 Station Safety & Reliability Score
+  const loadCitiBike = useCallback(async () => {
+    setBikesLoading(true)
+    try {
+      let list = []
+      const res = await fetch('/api/citibike')
+      if (res.ok) {
+        const d = await res.json()
+        if (Array.isArray(d.stations)) list = d.stations
+      }
+      if (!list.length) {
+        const [infoRes, statusRes] = await Promise.all([
+          fetch('https://gbfs.citibikenyc.com/gbfs/en/station_information.json'),
+          fetch('https://gbfs.citibikenyc.com/gbfs/en/station_status.json'),
+        ])
+        if (infoRes.ok && statusRes.ok) {
+          const [infoJson, statusJson] = await Promise.all([infoRes.json(), statusRes.json()])
+          const statusMap = new Map()
+          for (const s of statusJson?.data?.stations || []) statusMap.set(s.station_id, s)
+          list = (infoJson?.data?.stations || []).map((info) => {
+            const st = statusMap.get(info.station_id) || {}
+            return {
+              id: info.station_id,
+              name: info.name,
+              lat: info.lat,
+              lon: info.lon,
+              capacity: info.capacity || 0,
+              ebikes: st.num_ebikes_available || 0,
+              bikes: st.num_bikes_available || 0,
+              disabled: st.num_bikes_disabled || 0,
+              docks: st.num_docks_available || 0,
+              docksDisabled: st.num_docks_disabled || 0,
+              renting: st.is_renting ?? 1,
+              returning: st.is_returning ?? 1,
+            }
+          })
+        }
+      }
+      if (list.length) {
+        setBikeDocks(list)
+        setBikesUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        setBikeHistory((prev) => {
+          const now = Date.now()
+          const cutoff = now - 24 * 3600 * 1000
+          const next = { ...prev }
+          for (const d of list) {
+            const h = next[d.id] || {
+              taken: 0,
+              returned: 0,
+              lastBikes: d.bikes,
+              lastEbikes: d.ebikes,
+              ebikeSince: d.ebikes > 0 ? now : null,
+              firstSeen: now,
+              lastSeen: now,
+            }
+            if (h.lastSeen < cutoff) {
+              h.taken = 0
+              h.returned = 0
+              h.firstSeen = now
+            }
+            const delta = d.bikes - h.lastBikes
+            if (delta < 0) h.taken += Math.abs(delta)
+            else if (delta > 0) h.returned += delta
+            if (d.ebikes === 0) {
+              h.ebikeSince = null
+            } else if (d.ebikes !== h.lastEbikes || !h.ebikeSince) {
+              h.ebikeSince = now
+            }
+            h.lastBikes = d.bikes
+            h.lastEbikes = d.ebikes
+            h.lastSeen = now
+            next[d.id] = h
+          }
+          try {
+            localStorage.setItem('nyc_citibike_history_v1', JSON.stringify(next))
+          } catch {
+            /* ignore storage quota */
+          }
+          return next
+        })
+      }
+    } catch {
+      /* ignore transient fetch failure */
+    } finally {
+      setBikesLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (activeTab !== 'bikes') return
+    if (bikeDocks.length === 0) loadCitiBike()
+    const timer = setInterval(loadCitiBike, 60000)
+    return () => clearInterval(timer)
+  }, [activeTab, bikeDocks.length, loadCitiBike])
+
+  const nearbyBikeDocks = useMemo(() => {
+    if (!bikeDocks.length) return []
+    const lat0 = bikeCenter.lat
+    const lon0 = bikeCenter.lon
+    const cosLat = Math.cos((lat0 * Math.PI) / 180)
+    const q = bikeQuery.trim().toLowerCase()
+    const now = Date.now()
+    return bikeDocks
+      .map((d) => {
+        const distMeters = Math.round(
+          Math.hypot((d.lat - lat0) * 111320, (d.lon - lon0) * 111320 * cosLat)
+        )
+        const h = bikeHistory[d.id]
+        const taken = h?.taken || 0
+        const returned = h?.returned || 0
+        const turnover = taken + returned
+        const ebikeSittingMins =
+          h?.ebikeSince && d.ebikes > 0 ? Math.max(0, Math.round((now - h.ebikeSince) / 60000)) : 0
+        const stalePenalty = d.ebikes === 1 && ebikeSittingMins >= 45 && turnover >= 2 ? 2.5 : 0
+        const rankRaw =
+          (d.renting === 1 ? 5.0 : 1.0) +
+          Math.min(3.0, d.ebikes * 1.1) +
+          Math.min(2.0, turnover * 0.25) -
+          Math.min(2.5, d.disabled * 0.4) -
+          stalePenalty
+        const dockRank = Number(Math.max(1.0, Math.min(10.0, rankRaw)).toFixed(1))
+        return { ...d, distMeters, taken, returned, turnover, ebikeSittingMins, dockRank }
+      })
+      .filter((d) => (q ? d.name.toLowerCase().includes(q) : d.distMeters <= 1600))
+      .filter((d) => (!ebikesOnly ? true : d.ebikes > 0 && d.renting === 1))
+      .sort((a, b) =>
+        bikeSort === 'ranked' ? b.dockRank - a.dockRank || a.distMeters - b.distMeters : a.distMeters - b.distMeters
+      )
+      .slice(0, 35)
+  }, [bikeDocks, bikeCenter, bikeQuery, ebikesOnly, bikeSort, bikeHistory])
+
+  const { stationSafetyList, stationSafetyMap } = useMemo(() => {
+    const activeIncidentStationIds = new Set(
+      liveAlertPins.filter((p) => p.isPolice || p.effect === 'NO_SERVICE').map((p) => p.stationId)
+    )
+    const list = stationsData.map((st) => {
+      const routeStats = st.routes
+        .map((r) => lineStatsMap[r === 'J' || r === 'Z' ? 'JZ' : r])
+        .filter(Boolean)
+      const avgPoliceDelays = routeStats.length
+        ? routeStats.reduce((s, l) => s + (l.police_medical_delays || 0), 0) / routeStats.length
+        : 2200
+      const avgOtp = routeStats.length
+        ? routeStats.reduce((s, l) => s + (l.otp_pct || 0.8), 0) / routeStats.length
+        : 0.8
+
+      // Normalize police/medical exposure (800 -> low, 5200 -> high) into 0..1 penalty
+      const policePenalty = Math.max(0, Math.min(1, (avgPoliceDelays - 800) / 4400)) * 4.2
+      const otpBonus = Math.max(0, Math.min(1, (avgOtp - 0.7) / 0.25)) * 1.4
+      const adaBonus = st.ada ? 0.5 : 0
+      const hubBonus = st.routes.length >= 3 ? 0.4 : 0
+      const livePenalty = activeIncidentStationIds.has(st.id) ? 1.8 : 0
+
+      const raw = 7.7 - policePenalty + otpBonus + adaBonus + hubBonus - livePenalty
+      const safetyScore = Number(Math.max(1.5, Math.min(9.9, raw)).toFixed(1))
+      const safetyLabel =
+        safetyScore >= 8.0 ? 'High Safety' : safetyScore >= 6.2 ? 'Moderate' : 'Watchlist'
+
+      return {
+        ...st,
+        safetyScore,
+        safetyLabel,
+        avgPoliceDelays: Math.round(avgPoliceDelays),
+        avgOtp,
+        hasLiveIncident: activeIncidentStationIds.has(st.id),
+      }
+    })
+    const map = {}
+    list.forEach((s) => {
+      map[s.id] = s
+    })
+    return { stationSafetyList: list, stationSafetyMap: map }
+  }, [stationsData, lineStatsMap, liveAlertPins])
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === '/' && !/input|textarea/i.test(document.activeElement?.tagName || '')) {
+        e.preventDefault(); document.getElementById('station-search')?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const ridersShown = useCountUp(simulation.dailyRidersLate)
+  const costShown = useCountUp(simulation.dailyCost)
+
+  return (
+    <div className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden select-none ${drawerOpen ? 'drawer-open' : ''}`}>
+      {/* FULLSCREEN INTERACTIVE MAP */}
+      <SubwayMap
+        geojson={parsedGeojson}
+        stations={stationsData}
+        lineStatsMap={lineStatsMap}
+        novelFixes={subwayData.novel_fixes}
+        activeFixes={activeFixes}
+        selectedLine={selectedLine}
+        selectedFix={selectedFix}
+        selectedStation={selectedStation}
+        resetViewTick={resetViewTick}
+        mapMode={mapMode}
+        showStations={showStations}
+        showFixes={showFixes}
+        liveTrains={liveTrains}
+        showTrains={showTrains}
+        liveAlertPins={liveAlertPins}
+        selectedAlert={selectedAlert}
+        stationSafetyMap={stationSafetyMap}
+        bikeDocks={nearbyBikeDocks}
+        showBikeDocks={activeTab === 'bikes'}
+        selectedBikeDock={selectedBikeDock}
+        onSelectLine={handleSelectLine}
+        onSelectFix={handleSelectFix}
+        onSelectBikeDock={(dock) => setSelectedBikeDock(dock)}
+        onSelectAlert={(pin) => {
+          const match = liveAlerts.find((a, idx) => (a.id || `alert-${idx}`) === pin.alertId)
+          if (match) {
+            setSelectedAlert({ ...match, id: pin.alertId })
+            setActiveTab('alerts')
+            setDrawerOpen(true)
+          }
+        }}
+      />
+
+      {/* TOP BAR: EDITORIAL HEADER + REAL-WORLD IMPACT */}
+      <header className="fx-rise absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 z-[1000] pointer-events-none flex flex-wrap items-center justify-between gap-2.5">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-4 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-4 py-2.5 shadow-xl">
+          <div className="pr-4 border-r border-zinc-800">
+            <div className="flex items-center gap-2">
+              <span className="fx-live w-2 h-2 rounded-full bg-rose-500" />
+              <h1 className="text-sm font-bold tracking-tight text-white">NYC Subway Delay &amp; Cost Tracker</h1>
+              <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="text-zinc-400 hover:text-white"><Info className="w-4 h-4" /></button>
+              <a
+                href="https://pitstop.nycsubway.app"
+                target="_blank"
+                rel="noreferrer"
+                title="NYC Pitstop — Open Bathrooms & LinkNYC Wi-Fi"
+                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-400/20"
+              >
+                Pitstop
+              </a>
+              <a
+                href="https://food.nycsubway.app"
+                target="_blank"
+                rel="noreferrer"
+                title="NYC FoodSafe — Real Restaurant Health Inspections"
+                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-400/20"
+              >
+                FoodSafe
+              </a>
+              <a
+                href="https://www.checkmyblock.me"
+                target="_blank"
+                rel="noreferrer"
+                title="Switch to CheckMyBlock — NYC Lease & Block Radar"
+                className="ml-1 inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-400/20"
+              >
+                <MapPin className="w-3 h-3" />
+                CheckMyBlock
+                <ArrowUpRight className="w-3 h-3 opacity-80" />
+              </a>
+            </div>
+            <p className="hidden sm:block text-[11px] text-zinc-400 mt-0.5">MTA Data (Nov 2025 – Oct 2026) • Human &amp; Economic Impact</p>
+          </div>
+
+          <div className="flex items-center gap-5 text-xs tabular-nums">
+            <div>
+              <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+                <Users className="w-3 h-3 text-zinc-500" /> Riders Late / Day
+              </div>
+              <div className="font-bold text-white text-sm">
+                ~{fmtCompact(ridersShown)}
+                {simulation.delaysSaved > 0 && (
+                  <span className="ml-1.5 text-[11px] text-emerald-400 font-semibold">
+                    (-{fmtCompact((simulation.delaysSaved / 365) * RIDERS_PER_TRAIN)})
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+                <DollarSign className="w-3 h-3 text-zinc-500" /> Lost Time Cost / Day
+              </div>
+              <div className="font-bold text-rose-400 text-sm">
+                ~{fmtMoney(costShown)}
+                {simulation.annualMoneySaved > 0 && (
+                  <span className="ml-1.5 text-[11px] text-emerald-400 font-semibold">
+                    (Saves {fmtMoney(simulation.annualMoneySaved)}/yr)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="hidden sm:block">
+              <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-zinc-500" /> On-Time Rate
+              </div>
+              <div className="font-bold text-amber-300 text-sm">
+                {(simulation.simOtp * 100).toFixed(1)}%
+                {simulation.enabledCount > 0 && (
+                  <span className="ml-1.5 text-[11px] text-emerald-400 font-semibold">
+                    (+{((simulation.simOtp - simulation.baseOtp) * 100).toFixed(1)}%)
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Simplified Map View Controls */}
+        <div className="pointer-events-auto relative flex items-center gap-1 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl p-1 shadow-xl">
+          {[
+            { id: 'delays', label: 'Delays' },
+            { id: 'safety', label: 'Safety' },
+            { id: 'official', label: 'Lines' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              onClick={() => setMapMode(m.id)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                mapMode === m.id
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+
+          <div className="h-4 w-px bg-zinc-800 mx-0.5" />
+
+          <button
+            type="button"
+            onClick={() => setLayersMenuOpen((v) => !v)}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 inline-flex items-center gap-1 cursor-pointer"
+          >
+            Layers &amp; Data
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+
+          {layersMenuOpen && (
+            <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-[#12151b]/98 border border-zinc-700 shadow-2xl p-2 space-y-1 z-[1100]">
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                Extra Map Modes
+              </div>
+              {[
+                { id: 'downtime', label: 'Track Work' },
+                { id: 'otp', label: 'Least On-Time' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setMapMode(m.id)
+                    setLayersMenuOpen(false)
+                  }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
+                    mapMode === m.id ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-zinc-800'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+
+              <div className="h-px bg-zinc-800 my-1" />
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                Map Layers
+              </div>
+              <button
+                onClick={() => setShowTrains(!showTrains)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Train className="w-3.5 h-3.5 text-emerald-400" />
+                  Live Trains {liveTrains.length > 0 ? `(${liveTrains.length})` : ''}
+                </span>
+                <span className="text-[10px] text-zinc-400">{showTrains ? 'On' : 'Off'}</span>
+              </button>
+              <button
+                onClick={() => setShowStations(!showStations)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
+                  Stations
+                </span>
+                <span className="text-[10px] text-zinc-400">{showStations ? 'On' : 'Off'}</span>
+              </button>
+              <button
+                onClick={() => setShowFixes(!showFixes)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 text-amber-400" />
+                  Fix Pins
+                </span>
+                <span className="text-[10px] text-zinc-400">{showFixes ? 'On' : 'Off'}</span>
+              </button>
+
+              <div className="h-px bg-zinc-800 my-1" />
+              <button
+                onClick={() => {
+                  setShowTableModal(true)
+                  setLayersMenuOpen(false)
+                }}
+                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                Full Data Table
+              </button>
+              <a
+                href="/NYC_Subway_System_Breakdown_2026.xlsx"
+                download="NYC_Subway_System_Breakdown_2026.xlsx"
+                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 hover:bg-zinc-800"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Excel
+              </a>
+            </div>
+          )}
+
+          <button
+            onClick={() => setResetViewTick((t) => t + 1)}
+            className="px-2 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 inline-flex items-center gap-1 transition cursor-pointer"
+            title="Reset NYC Map View"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            NYC
+          </button>
+
+          <button
+            onClick={() => setDrawerOpen(!drawerOpen)}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+            title={drawerOpen ? 'Hide panel' : 'Show panel'}
+          >
+            {drawerOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* SIMPLE LEGEND */}
+      <div className="fx-rise fx-d3 absolute bottom-[64px] left-3 z-[1000] pointer-events-none hidden sm:block">
+        <div className="pointer-events-auto bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 text-[11px] text-zinc-300 space-y-1 shadow-lg">
+          {mapMode !== 'official' ? (
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Fewer Delays
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Moderate
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Worst Delays
+              </span>
+            </div>
+          ) : (
+            <div>Official MTA trunk colors</div>
+          )}
+          <div className="text-zinc-400">
+            Tap a line to see its report · numbered pins are fix ideas
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT PANEL */}
+      {drawerOpen && (
+        <aside className="fx-rise fx-d2 absolute left-0 right-0 bottom-0 h-[62dvh] sm:h-auto sm:left-auto sm:top-32 xl:top-20 sm:right-3 sm:bottom-16 w-full sm:w-[390px] sm:max-w-[calc(100vw-24px)] z-[1000] bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-t-2xl sm:rounded-xl pb-[env(safe-area-inset-bottom)] shadow-2xl flex flex-col overflow-hidden">
+          <button
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Hide panel and show the map"
+            className="sm:hidden flex flex-col items-center gap-0.5 pt-1.5 pb-0.5 text-[10px] text-zinc-500"
+          >
+            <span className="h-1 w-10 rounded-full bg-zinc-700" />
+            <span className="inline-flex items-center gap-0.5">Show map <ChevronDown className="w-3 h-3" /></span>
+          </button>
+          <div className="grid grid-cols-6 border-b border-zinc-800 bg-zinc-950/60 p-1 gap-1">
+            {[
+              { id: 'alerts', label: `Live (${filteredAlerts.length})` },
+              { id: 'bikes', label: 'Bikes' },
+              { id: 'safety', label: 'Safety' },
+              { id: 'line', label: 'Line' },
+              { id: 'fixes', label: `Fixes (${simulation.enabledCount})` },
+              { id: 'data', label: 'Data' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                  activeTab === t.id
+                    ? 'bg-zinc-800 text-white font-semibold'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* TAB 1: NEW FIXES */}
+          {activeTab === 'fixes' && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-bold text-white">{subwayData.novel_fixes.length}-Stop Bottleneck Tour</h2>
+                  <p className="text-[11px] text-zinc-400">
+                    Fly around NYC &amp; test physics/math fixes
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => stepFixTour(-1)}
+                    className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer"
+                    title="Previous Chokepoint"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => stepFixTour(1)}
+                    className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer"
+                    title="Next Chokepoint"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={toggleAllFixes}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 shrink-0 transition cursor-pointer ml-1"
+                  >
+                    {simulation.enabledCount === subwayData.novel_fixes.length ? 'Reset' : `Test All ${subwayData.novel_fixes.length}`}
+                  </button>
+                </div>
+              </div>
+
+              {selectedFix && (
+                <div className="rounded-xl bg-zinc-950/80 border border-zinc-800 p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
+                        {selectedFix.id} • {selectedFix.location}
+                      </div>
+                      <h3 className="text-sm font-bold text-white mt-1 leading-snug">{selectedFix.title}</h3>
+                    </div>
+                    <button
+                      onClick={() => toggleFix(selectedFix.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
+                        activeFixes[selectedFix.id]
+                          ? 'bg-emerald-500 text-zinc-950'
+                          : 'bg-zinc-100 text-zinc-950 hover:bg-white'
+                      }`}
+                    >
+                      {activeFixes[selectedFix.id] ? 'Active ✓' : 'Try Fix'}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-400">Lines helped:</span>
+                    {selectedFix.affected_lines.map((l) => (
+                      <SubwayBullet key={l} line={l} size="sm" onClick={() => handleSelectLine(l)} />
+                    ))}
+                  </div>
+
+                  <div className="space-y-2 text-xs leading-relaxed">
+                    <div>
+                      <span className="font-semibold text-rose-400">The Problem: </span>
+                      <span className="text-zinc-300">{selectedFix.flaw}</span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-emerald-400">The New Fix: </span>
+                      <span className="text-zinc-200">{selectedFix.novel_mechanism}</span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400">
+                      <span className="font-semibold text-zinc-300">Why MTA hasn't done it: </span>
+                      {selectedFix.why_unimplemented}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-[11px] tabular-nums">
+                    <div>
+                      <div className="text-zinc-500">Est. Cost</div>
+                      <div className="font-semibold text-zinc-200">{selectedFix.est_cost_tier.split(' ')[0]}</div>
+                    </div>
+                    <div>
+                      <div className="text-zinc-500">Timeline</div>
+                      <div className="font-semibold text-zinc-200">{selectedFix.timeline}</div>
+                    </div>
+                    <div>
+                      <div className="text-zinc-500">Impact</div>
+                      <div className="font-semibold text-emerald-400">
+                        -{(selectedFix.est_delay_reduction_pct * 100).toFixed(0)}% delays
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                {subwayData.novel_fixes.map((fx) => {
+                  const isOn = !!activeFixes[fx.id]
+                  const isSel = selectedFix?.id === fx.id
+                  return (
+                    <div
+                      key={fx.id}
+                      onClick={() => setSelectedFix(fx)}
+                      className={`p-2.5 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2 ${
+                        isSel
+                          ? 'bg-zinc-800/80 border-zinc-600'
+                          : 'bg-zinc-950/50 border-zinc-800/80 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold text-zinc-400">{fx.id}</span>
+                          <span className="text-xs font-semibold text-zinc-100 truncate">{fx.title}</span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          Lines {fx.affected_lines.join(', ')} • Cuts ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% delays
+                        </div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleFix(fx.id)
+                        }}
+                        className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition cursor-pointer ${
+                          isOn
+                            ? 'bg-emerald-500 text-zinc-950'
+                            : 'bg-zinc-800 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {isOn ? <Check className="w-3.5 h-3.5" /> : <Wrench className="w-3 h-3" />}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: YOUR LINE */}
+          {activeTab === 'line' && activeLineObj && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <SubwayBullet line={activeLineObj.line} size="lg" />
+                  <div>
+                    <h2 className="text-sm font-bold text-white">{activeLineObj.name}</h2>
+                    <p className="text-[11px] text-zinc-400">
+                      {selectedStation ? `Near ${selectedStation.name}` : 'Daily & Annual Delay Report'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => saveMyCommute(activeLineObj.line, selectedStation)}
+                    className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                      myCommute?.line === activeLineObj.line
+                        ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
+                        : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-white'
+                    }`}
+                    title="Pin as My Commute"
+                  >
+                    <Star className="w-3.5 h-3.5" fill={myCommute?.line === activeLineObj.line ? 'currentColor' : 'none'} />
+                  </button>
+                  {(() => {
+                    const g = getCommuterGrade(activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct)
+                    return (
+                      <span className={`w-7 h-7 rounded-lg font-extrabold text-sm inline-flex items-center justify-center ${g.color}`} title="NYC Commuter Grade">
+                        {g.grade}
+                      </span>
+                    )
+                  })()}
+                  {selectedLine && (
+                    <button
+                      onClick={() => setSelectedLine(null)}
+                      className="text-xs text-zinc-300 hover:text-white px-2 py-1 rounded-lg bg-zinc-800 cursor-pointer"
+                    >
+                      All
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Now Commuter Verdict */}
+              {(() => {
+                const lineAlertsCount = liveAlerts.filter(
+                  (a) =>
+                    a.routes.includes(activeLineObj.line) ||
+                    (activeLineObj.line === 'JZ' && (a.routes.includes('J') || a.routes.includes('Z')))
+                ).length
+                const v = getCommuterVerdict(activeLineObj.otp_pct, lineAlertsCount)
+                const alts = LINE_ALTERNATIVES[activeLineObj.line] || []
+                return (
+                  <div className={`p-3 rounded-xl border space-y-2 ${v.tone}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold">{v.status}</span>
+                      {lineAlertsCount > 0 && (
+                        <button
+                          onClick={() => setActiveTab('alerts')}
+                          className="text-[10px] underline font-semibold cursor-pointer"
+                        >
+                          See {lineAlertsCount} alert{lineAlertsCount > 1 ? 's' : ''}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-zinc-200 leading-relaxed">{v.advice}</p>
+                    {alts.length > 0 && (
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <span className="text-[10px] text-zinc-300">Backup lines:</span>
+                        {alts.map((alt) => (
+                          <SubwayBullet key={alt} line={alt} size="sm" onClick={() => handleSelectLine(alt)} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
+
+              {/* Personal Commute Tax & Leave-Early Calculator */}
+              {commuteCalc && (
+                <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-700/80 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                      Your Personal Commute Calculator
+                    </div>
+                    <span className="text-[10px] text-zinc-400 tabular-nums">
+                      {rideDaysPerWeek} days/wk
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={1}
+                      max={7}
+                      value={rideDaysPerWeek}
+                      onChange={(e) => setRideDaysPerWeek(Number(e.target.value))}
+                      className="flex-1 accent-zinc-100 cursor-pointer"
+                    />
+                    <div className="flex gap-1">
+                      {[
+                        { id: 'casual', label: 'Casual' },
+                        { id: 'work', label: 'Work' },
+                        { id: 'strict', label: 'Flight' },
+                      ].map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => setTripStakes(s.id)}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                            tripStakes === s.id
+                              ? 'bg-zinc-100 text-zinc-950'
+                              : 'bg-zinc-800 text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 tabular-nums">
+                    <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                      <div className="text-[10px] text-zinc-400">Leave Early Buffer</div>
+                      <div className="text-base font-bold text-amber-300">+{commuteCalc.leaveEarlyMin} min</div>
+                      <div className="text-[10px] text-zinc-500">
+                        {Math.round(commuteCalc.delayProb * 100)}% chance of delay
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                      <div className="text-[10px] text-zinc-400">Your Time Lost / Yr</div>
+                      <div className="text-base font-bold text-rose-400">
+                        {commuteCalc.annualHoursLost.toFixed(1)} hrs
+                      </div>
+                      {commuteCalc.hoursSavedWithFixes > 0.2 ? (
+                        <div className="text-[10px] text-emerald-400 font-semibold">
+                          Save {commuteCalc.hoursSavedWithFixes.toFixed(1)} hrs w/ fixes
+                        </div>
+                      ) : (
+                        <div className="text-[10px] text-zinc-500">underground waiting</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Everyday New Yorker Impact Callout */}
+              <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Average Day on the {activeLineObj.line} Train
+                </div>
+                <p className="text-xs text-zinc-200 leading-relaxed tabular-nums">
+                  Roughly <span className="font-bold text-white">{Math.round(activeLineDailyTrains)} trains</span> run behind schedule every day, leaving{' '}
+                  <span className="font-bold text-rose-400">{activeLineDailyRiders.toLocaleString()} straphangers</span> stuck or late and costing{' '}
+                  <span className="font-bold text-rose-400">{fmtMoney(activeLineDailyCost)}/day</span> in lost commuter time
+                  {' '}(equal to <span className="text-zinc-100 font-semibold">{Math.round(activeLineDailyCost / 2.9).toLocaleString()}</span> OMNY fares).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                  <div className="text-[11px] text-zinc-400">Delayed Trains (1 Yr)</div>
+                  <div className="text-lg font-bold text-white">
+                    {(activeLineSim ? activeLineSim.simDelays : activeLineObj.ttm_delays).toLocaleString()}
+                  </div>
+                  {activeLineSim?.delaysSaved > 0 && (
+                    <div className="text-[10px] text-emerald-400 font-semibold">
+                      -{activeLineSim.delaysSaved.toLocaleString()} with active fixes
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
+                  <div className="text-[11px] text-zinc-400">Trains On Time</div>
+                  <div className="text-lg font-bold text-amber-300">
+                    {((activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct) * 100).toFixed(1)}%
+                  </div>
+                  <div className="text-[10px] text-zinc-400">
+                    {activeLineObj.ttm_major_incidents} major breakdowns
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2.5">
+                <div className="text-xs font-semibold text-zinc-200">What Causes Delays Here?</div>
+                {[
+                  { label: 'Broken Signals, Tracks & Cars', val: activeLineObj.infra_delays, color: 'bg-rose-500' },
+                  { label: 'Planned Track Work', val: activeLineObj.planned_row_delays, color: 'bg-amber-400' },
+                  { label: 'Crowding & Train Traffic', val: activeLineObj.ops_delays, color: 'bg-sky-400' },
+                  { label: 'Police / Medical / Trespassers', val: activeLineObj.police_medical_delays, color: 'bg-zinc-400' },
+                  { label: 'Staffing & Weather', val: activeLineObj.crew_delays + activeLineObj.external_delays, color: 'bg-zinc-600' },
+                ].map((item) => {
+                  const pct = activeLineObj.ttm_delays ? (item.val / activeLineObj.ttm_delays) * 100 : 0
+                  return (
+                    <div key={item.label} className="space-y-1">
+                      <div className="flex justify-between text-[11px] tabular-nums">
+                        <span className="text-zinc-300">{item.label}</span>
+                        <span className="text-zinc-200 font-semibold">{pct.toFixed(0)}%</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div className={`h-full ${item.color}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2">
+                <div className="text-xs font-semibold text-zinc-200">Monthly Delays (2024 – 2026)</div>
+                <Sparkline data={activeLineMonthly} valueKey="delays" color={activeLineObj.color} />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-zinc-300">New Fixes for the {activeLineObj.line} Train</div>
+                {subwayData.novel_fixes
+                  .filter((fx) => fx.affected_lines.includes(activeLineObj.line))
+                  .map((fx) => (
+                    <div
+                      key={fx.id}
+                      onClick={() => handleSelectFix(fx)}
+                      className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <div className="text-xs font-semibold text-white">{fx.title}</div>
+                        <div className="text-[11px] text-emerald-400">
+                          Cuts ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% of delays
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: SUBWAY SAFETY & POLICE INCIDENTS */}
+          {activeTab === 'safety' && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div>
+                <h2 className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 text-rose-400" />
+                  Subway Safety &amp; Police Incidents
+                </h2>
+                <p className="text-[10px] text-zinc-400 mt-0.5">
+                  Official NYCT Major Felonies (data.ny.gov) + Police/Trackbed Delays
+                </p>
+              </div>
+
+              {safetyData && (
+                <div className="p-3 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5 tabular-nums">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[11px] text-zinc-400">NYCT Major Felonies (12 Mo)</div>
+                    <div className="text-base font-bold text-rose-400">
+                      {safetyData.ttm_total_felonies.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    {safetyData.by_type_ttm.slice(0, 5).map((item) => {
+                      const pct = safetyData.ttm_total_felonies
+                        ? (item.count / safetyData.ttm_total_felonies) * 100
+                        : 0
+                      return (
+                        <div key={item.type} className="space-y-0.5">
+                          <div className="flex justify-between text-[11px]">
+                            <span className="text-zinc-300">{item.type}</span>
+                            <span className="text-zinc-200 font-semibold">
+                              {item.count.toLocaleString()} ({pct.toFixed(0)}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                            <div className="h-full bg-rose-500" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {liveAlertPins.length > 0 && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-1.5">
+                  <div className="text-[11px] font-bold text-rose-300">
+                    {liveAlertPins.length} Active Incident Pin{liveAlertPins.length > 1 ? 's' : ''} on Map (click to view)
+                  </div>
+                  {liveAlertPins.slice(0, 4).map((p, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        const match = liveAlerts.find((a, idx) => (a.id || `alert-${idx}`) === p.alertId)
+                        if (match) {
+                          setSelectedAlert({ ...match, id: p.alertId })
+                          setActiveTab('alerts')
+                        }
+                      }}
+                      className="w-full text-left text-[11px] text-zinc-200 hover:text-white flex items-center justify-between gap-2 py-0.5 cursor-pointer"
+                    >
+                      <span className="truncate">
+                        <span className="font-semibold text-white">{p.stationName}</span> ({p.routes.join(', ')})
+                      </span>
+                      <span className="text-[10px] text-rose-300 shrink-0">View →</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* STATION SAFETY RANKING (OUT OF 10) */}
+              <div className="p-3 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold text-white">Station Safety Score (/10)</div>
+                    <div className="text-[10px] text-zinc-400">
+                      Police/trackbed exposure, OTP, ADA &amp; live alerts
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMapMode('safety')}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                      mapMode === 'safety'
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:border-zinc-500'
+                    }`}
+                  >
+                    {mapMode === 'safety' ? 'Safety Map On' : 'Show on Map'}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={safetyQuery}
+                    onChange={(e) => setSafetyQuery(e.target.value)}
+                    placeholder="Filter station (e.g. Bergen, Atlantic)..."
+                    className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                  />
+                  <div className="inline-flex rounded-lg bg-zinc-900 border border-zinc-700 p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setSafetySort('safest')}
+                      className={`px-2 py-1 rounded-md font-semibold cursor-pointer ${
+                        safetySort === 'safest' ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-400'
+                      }`}
+                    >
+                      Safest
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSafetySort('riskiest')}
+                      className={`px-2 py-1 rounded-md font-semibold cursor-pointer ${
+                        safetySort === 'riskiest' ? 'bg-rose-500 text-white' : 'text-zinc-400'
+                      }`}
+                    >
+                      Watchlist
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 max-h-64 overflow-y-auto pr-0.5 tabular-nums">
+                  {stationSafetyList
+                    .filter((st) =>
+                      !safetyQuery.trim()
+                        ? true
+                        : st.name.toLowerCase().includes(safetyQuery.trim().toLowerCase())
+                    )
+                    .sort((a, b) =>
+                      safetySort === 'safest'
+                        ? b.safetyScore - a.safetyScore
+                        : a.safetyScore - b.safetyScore
+                    )
+                    .slice(0, 12)
+                    .map((st) => {
+                      const badgeTone =
+                        st.safetyScore >= 8.0
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                          : st.safetyScore >= 6.2
+                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                          : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedStation(st)
+                            setMapMode('safety')
+                          }}
+                          className="w-full text-left p-2 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-zinc-600 flex items-center justify-between gap-2 cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+                              {st.name}
+                              {st.hasLiveIncident && (
+                                <span className="px-1 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[9px] font-bold">
+                                  LIVE
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
+                              <span>{st.routes.join(' ')}</span>
+                              <span>•</span>
+                              <span>{Math.round(st.avgOtp * 100)}% OTP</span>
+                              {st.ada && <span>• ADA</span>}
+                            </div>
+                          </div>
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-md border text-xs font-bold ${badgeTone}`}
+                          >
+                            {st.safetyScore}/10
+                          </span>
+                        </button>
+                      )
+                    })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 tabular-nums">
+                <div className="text-[11px] font-semibold text-zinc-300">
+                  Most Police &amp; Trackbed Disruptions by Line (TTM)
+                </div>
+                {[...subwayData.lines]
+                  .sort((a, b) => b.police_medical_delays - a.police_medical_delays)
+                  .slice(0, 10)
+                  .map((l) => (
+                    <div
+                      key={l.line}
+                      onClick={() => handleSelectLine(l.line)}
+                      className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <SubwayBullet line={l.line} size="sm" />
+                        <span className="text-xs font-medium text-white truncate">{l.name}</span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-xs font-bold text-rose-400">
+                          {l.police_medical_delays.toLocaleString()}
+                        </div>
+                        <div className="text-[10px] text-zinc-400">
+                          {l.maj_trackbed_police} major incidents
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: DEDICATED DATA TAB */}
+          {activeTab === 'data' && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-bold text-white">All Lines Ranked</h2>
+                  <p className="text-[10px] text-zinc-400">Est. ~450 riders/train, ~$7 lost time/trip</p>
+                </div>
+                <select
+                  value={dataSort}
+                  onChange={(e) => setDataSort(e.target.value)}
+                  className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-zinc-200"
+                >
+                  <option value="ttm_delays">Sort: Most Delayed</option>
+                  <option value="otp_pct">Sort: Worst On-Time %</option>
+                  <option value="planned_row_delays">Sort: Track Work</option>
+                  <option value="ttm_major_incidents">Sort: Breakdowns</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5 tabular-nums">
+                {sortedDataLines.map((l, idx) => {
+                  const dailyRiders = Math.round((l.ttm_delays / 365) * RIDERS_PER_TRAIN)
+                  const dailyCost = dailyRiders * COST_PER_RIDER_DELAY
+                  return (
+                    <div
+                      key={l.line}
+                      onClick={() => handleSelectLine(l.line)}
+                      className="p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-[10px] text-zinc-500 w-4">{idx + 1}.</span>
+                        <SubwayBullet line={l.line} size="sm" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white truncate">{l.name}</div>
+                          <div className="text-[11px] text-zinc-400">
+                            ~{fmtCompact(dailyRiders)} late/day • {fmtMoney(dailyCost)}/day
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-xs font-bold text-rose-400">{l.ttm_delays.toLocaleString()}</div>
+                        <div className="text-[10px] text-amber-300">{(l.otp_pct * 100).toFixed(0)}% on time</div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: LIVE ALERTS & TRAIN BUNCHING */}
+          {activeTab === 'alerts' && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xs font-bold text-white">Live MTA Feed</h2>
+                  <p className="text-[10px] text-zinc-400">
+                    {liveTrains.length > 0 ? `${liveTrains.length} trains live` : 'Alerts'} • {trainsUpdated || alertsUpdated}
+                  </p>
+                </div>
+                <button
+                  onClick={refreshLiveAlerts}
+                  disabled={alertsLoading}
+                  className="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${alertsLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+
+              {trainWarnings.length > 0 && (
+                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-1">
+                  <div className="text-[11px] font-bold text-amber-300">Live Bunching Detected (click line)</div>
+                  {trainWarnings.slice(0, 4).map((w, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setSelectedAlert(null)
+                        handleSelectLine(w.route)
+                      }}
+                      className="w-full text-left text-[11px] text-zinc-200 hover:text-white flex items-center justify-between gap-2 py-0.5 cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <SubwayBullet line={w.route} size="sm" />
+                        <span className="truncate">{w.detail}</span>
+                      </span>
+                      <span className="text-[10px] text-amber-300 shrink-0">Locate →</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {selectedAlert && (
+                <div className="p-3 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2 shadow-lg">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      Selected Alert • Highlighted on Map
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAlert(null)}
+                      className="text-[10px] px-2 py-0.5 rounded bg-zinc-900/90 text-zinc-300 hover:text-white border border-zinc-700 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {selectedAlert.routes.map((r) => (
+                      <SubwayBullet key={r} line={r} size="sm" onClick={() => handleSelectLine(r)} />
+                    ))}
+                    <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400 text-zinc-950">
+                      {formatAlertEffect(selectedAlert.effect, selectedAlert.header)}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-white leading-relaxed">
+                    {selectedAlert.header}
+                  </p>
+                  {selectedAlert.description && selectedAlert.description !== selectedAlert.header && (
+                    <p className="text-[11px] text-zinc-300 leading-relaxed border-t border-amber-400/20 pt-1.5">
+                      {selectedAlert.description}
+                    </p>
+                  )}
+                  {(() => {
+                    const matched = liveAlertPins.filter((p) => p.alertId === selectedAlert.id)
+                    if (!matched.length) return null
+                    return (
+                      <div className="text-[10px] text-amber-200 pt-1">
+                        Pinned station{matched.length > 1 ? 's' : ''}:{' '}
+                        <span className="font-semibold text-white">
+                          {matched.map((m) => m.stationName).join(', ')}
+                        </span>
+                      </div>
+                    )
+                  })()}
+                </div>
+              )}
+
+              {filteredAlerts.length === 0 ? (
+                <div className="text-xs text-zinc-400 py-8 text-center">
+                  No active alerts right now for this line.
+                </div>
+              ) : (
+                filteredAlerts.map((a, idx) => {
+                  const alertId = a.id || `alert-${idx}`
+                  const isSelected = selectedAlert?.id === alertId
+                  const pinCount = liveAlertPins.filter((p) => p.alertId === alertId).length
+                  return (
+                    <button
+                      key={alertId}
+                      type="button"
+                      onClick={() =>
+                        setSelectedAlert(isSelected ? null : { ...a, id: alertId })
+                      }
+                      className={`w-full text-left p-3 rounded-lg border space-y-1.5 transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-amber-500/10 border-amber-400 ring-1 ring-amber-400/50'
+                          : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-600'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap gap-1">
+                          {a.routes.slice(0, 8).map((r) => (
+                            <SubwayBullet key={r} line={r} size="sm" />
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {pinCount > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">
+                              On map
+                            </span>
+                          )}
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                            {formatAlertEffect(a.effect, a.header)}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-zinc-300 leading-relaxed">{a.header}</p>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          )}
+
+          {/* TAB 6: LIVE CITI BIKE & E-BIKE CONFIDENCE */}
+          {activeTab === 'bikes' && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Bike className="w-4 h-4 text-emerald-400" />
+                    Citi Bike E-Bike Confidence
+                  </h2>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">
+                    Shows hidden <span className="text-zinc-200 font-medium">disabled bikes</span> count from live GBFS{bikesUpdated ? ` • ${bikesUpdated}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadCitiBike}
+                  disabled={bikesLoading}
+                  className="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${bikesLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!navigator.geolocation) return
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                      setBikeCenter({
+                        label: 'My Location',
+                        lat: pos.coords.latitude,
+                        lon: pos.coords.longitude,
+                      })
+                    })
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 cursor-pointer"
+                >
+                  Near Me (GPS)
+                </button>
+                {[
+                  { label: 'LIU Brooklyn', lat: 40.6908, lon: -73.9806 },
+                  { label: 'Prospect Hts', lat: 40.6775, lon: -73.9685 },
+                  { label: 'Barclays', lat: 40.6836, lon: -73.9776 },
+                  { label: 'Union Sq', lat: 40.7359, lon: -73.9911 },
+                ].map((loc) => (
+                  <button
+                    key={loc.label}
+                    type="button"
+                    onClick={() => {
+                      setBikeCenter(loc)
+                      setSelectedBikeDock(null)
+                    }}
+                    className={`px-2 py-1 rounded-lg text-[11px] border cursor-pointer ${
+                      bikeCenter.label === loc.label
+                        ? 'bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'
+                    }`}
+                  >
+                    {loc.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={bikeQuery}
+                  onChange={(e) => setBikeQuery(e.target.value)}
+                  placeholder="Search dock (e.g. Willoughby, Bergen)..."
+                  className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setBikeSort((s) => (s === 'closest' ? 'ranked' : 'closest'))}
+                  className="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 text-zinc-200 border border-zinc-700 hover:border-zinc-500 shrink-0 cursor-pointer"
+                >
+                  {bikeSort === 'closest' ? 'Sort: Closest' : 'Sort: Top Ranked'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEbikesOnly((v) => !v)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border shrink-0 cursor-pointer ${
+                    ebikesOnly
+                      ? 'bg-emerald-500 text-zinc-950 border-emerald-500'
+                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                  }`}
+                >
+                  {ebikesOnly ? 'E-Bikes Only' : 'All Docks'}
+                </button>
+              </div>
+
+              {bikesLoading && bikeDocks.length === 0 ? (
+                <div className="text-xs text-zinc-400 py-8 text-center">
+                  Loading live Citi Bike docks...
+                </div>
+              ) : nearbyBikeDocks.length === 0 ? (
+                <div className="text-xs text-zinc-400 py-8 text-center">
+                  No matching docks with e-bikes nearby. Try &ldquo;All Docks&rdquo; or another area.
+                </div>
+              ) : (
+                <div className="space-y-2 tabular-nums">
+                  {nearbyBikeDocks.map((dock) => {
+                    const isHigh = dock.renting === 1 && dock.ebikes >= 2 && dock.disabled <= 2
+                    const isWarn = dock.renting === 1 && dock.ebikes >= 1 && !isHigh
+                    const isSelected = selectedBikeDock?.id === dock.id
+                    const walkMins = Math.max(1, Math.round(dock.distMeters / 80))
+                    const badge = isHigh
+                      ? { text: 'High Confidence', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' }
+                      : isWarn
+                      ? { text: 'Check Dock', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40' }
+                      : { text: dock.renting === 0 ? 'Offline' : '0 E-Bikes', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' }
+
+                    return (
+                      <button
+                        key={dock.id}
+                        type="button"
+                        onClick={() => setSelectedBikeDock(dock)}
+                        className={`w-full text-left p-3 rounded-xl border space-y-1.5 transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-emerald-500/10 border-emerald-400 ring-1 ring-emerald-400/50'
+                            : 'bg-zinc-950/75 border-zinc-800 hover:border-zinc-600'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-white truncate">{dock.name}</div>
+                            <div className="text-[10px] text-zinc-400">
+                              {dock.distMeters}m (~{walkMins} min walk)
+                            </div>
+                          </div>
+                          <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badge.cls}`}>
+                            {badge.text}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] pt-0.5">
+                          <span className="font-bold text-emerald-400">{dock.ebikes} e-bike{dock.ebikes === 1 ? '' : 's'}</span>
+                          <span className="text-zinc-400">{dock.bikes} total</span>
+                          <span className="text-zinc-400">{dock.docks} open docks</span>
+                          <span className={dock.disabled > 0 ? 'text-rose-400 font-semibold' : 'text-zinc-500'}>
+                            {dock.disabled} disabled
+                          </span>
+                          <span className="ml-auto text-[10px] font-bold text-sky-300">
+                            {dock.dockRank}/10
+                          </span>
+                        </div>
+                        {(dock.turnover > 0 || dock.ebikeSittingMins >= 10) && (
+                          <div className="text-[10px] text-zinc-400 flex flex-wrap gap-2 border-t border-zinc-800/80 pt-1">
+                            {dock.turnover > 0 && (
+                              <span>
+                                Observed: <strong className="text-zinc-200">{dock.taken} taken</strong> •{' '}
+                                <strong className="text-zinc-200">{dock.returned} returned</strong>
+                              </span>
+                            )}
+                            {dock.ebikeSittingMins >= 10 && dock.ebikes > 0 && (
+                              <span className={dock.ebikes === 1 && dock.ebikeSittingMins >= 45 ? 'text-amber-300 font-semibold' : ''}>
+                                • E-bike sitting ~{dock.ebikeSittingMins}m
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </aside>
+      )}
+
+      {/* BOTTOM STATION SEARCH + LINE SELECTOR */}
+      <div className={`fx-rise fx-d3 absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 ${drawerOpen ? 'sm:right-[410px] hidden sm:flex' : 'flex'} max-w-[calc(100vw-24px)] z-[1000] pointer-events-none flex-nowrap items-center gap-2`}>
+        {/* Quick Station Finder */}
+        <div className="pointer-events-auto relative shrink-0">
+          <div className="flex items-center gap-1.5 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-2.5 py-2 shadow-xl focus-within:border-zinc-500 transition-colors">
+            <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <input
+              type="text"
+              value={stationQuery}
+              onChange={(e) => setStationQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') { setStationQuery(''); e.currentTarget.blur() }
+                if (e.key === 'Enter' && filteredStations[0]) {
+                  const st = filteredStations[0]
+                  setSelectedStation(st); setStationQuery('')
+                  if (st.routes[0]) handleSelectLine(st.routes[0])
+                }
+              }}
+              id="station-search"
+              aria-label="Find your station"
+              placeholder="Find your station  /"
+              className="bg-transparent text-xs text-white placeholder-zinc-500 outline-none w-32 sm:w-40"
+            />
+            {stationQuery && (
+              <button onClick={() => setStationQuery('')} aria-label="Clear search" className="text-zinc-500 hover:text-white text-sm leading-none">×</button>
+            )}
+          </div>
+          {filteredStations.length > 0 && (
+            <div className="absolute bottom-11 left-0 w-64 bg-[#12151b] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50">
+              {filteredStations.map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => {
+                    setSelectedStation(st)
+                    setStationQuery('')
+                    if (st.routes[0]) handleSelectLine(st.routes[0])
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0"
+                >
+                  <span className="text-zinc-100 font-medium truncate">{st.name}</span>
+                  <span className="text-[10px] text-zinc-400 shrink-0">{st.routes.join(' ')}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="pointer-events-auto no-scrollbar fade-x min-w-0 flex items-center gap-1.5 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 shadow-xl overflow-x-auto">
+          {myCommute && (
+            <button
+              onClick={loadMyCommute}
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+              title={myCommute.station ? `${myCommute.line} at ${myCommute.station.name}` : `${myCommute.line} Train`}
+            >
+              <Star className="w-3 h-3" fill="currentColor" />
+              My {myCommute.line}
+            </button>
+          )}
+          <button
+            onClick={() => setSelectedLine(null)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
+              !selectedLine ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'
+            }`}
+          >
+            All
+          </button>
+          {['1','2','3','4','5','6','7','A','C','E','B','D','F','M','G','JZ','L','N','Q','R'].map((l) => (
+            <SubwayBullet
+              key={l}
+              line={l}
+              size="md"
+              active={selectedLine === l}
+              onClick={() => handleSelectLine(selectedLine === l ? null : l)}
+              title={`${l} Train (${lineStatsMap[l]?.ttm_delays.toLocaleString()} delays)`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {!drawerOpen && (
+        <button
+          onClick={() => setDrawerOpen(true)}
+          className="sm:hidden fx-rise absolute right-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+52px)] z-[1000] inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-950 shadow-xl"
+        >
+          <ChevronUp className="w-3.5 h-3.5" /> Fixes, lines &amp; alerts
+        </button>
+      )}
+
+      {/* ABOUT / METHODOLOGY */}
+      {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
+
+      {/* FULL SYSTEM DATA TABLE MODAL */}
+      {showTableModal && (
+        <DataTableModal
+          lines={subwayData.lines}
+          onClose={() => setShowTableModal(false)}
+          onSelectLine={handleSelectLine}
+        />
+      )}
+    </div>
+  )
+}

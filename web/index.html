@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d10" />
+    <title>NYC Subway Delays Map: Which Lines Are Worst? | nycsubway.app</title>
+    <meta name="description" content="Interactive map of NYC subway delays by line, built on official MTA data. See on-time rates, what delays cost riders, live alerts, and simulate 10 engineering fixes." />
+    <link rel="canonical" href="https://nycsubway.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NYC Subway Delay &amp; Cost Tracker" />
+    <meta property="og:url" content="https://nycsubway.app/" />
+    <meta property="og:title" content="NYC Subway Delays Map: Which Lines Are Worst?" />
+    <meta property="og:description" content="Official MTA data, mapped. Line-by-line delays, on-time rates, live alerts and what delays cost NYC riders." />
+    <meta property="og:image" content="https://nycsubway.app/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NYC Subway Delays Map: Which Lines Are Worst?" />
+    <meta name="twitter:description" content="Official MTA data, mapped. Line-by-line delays, on-time rates, live alerts and what delays cost NYC riders." />
+    <meta name="twitter:image" content="https://nycsubway.app/og.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/data/subwayData.json" as="fetch" crossorigin="anonymous" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"NYC Subway Delay & Cost Tracker","url":"https://nycsubway.app/","applicationCategory":"UtilitiesApplication","description":"Interactive map of NYC subway delays built on official MTA open data.","isAccessibleForFree":true}</script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
