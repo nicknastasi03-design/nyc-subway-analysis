@@ -742,6 +742,16 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 CheckMyBlock
                 <ArrowUpRight className="w-3 h-3 opacity-80" />
               </a>
+              <a
+                href="https://drevic.com?ref=nycsubway"
+                target="_blank"
+                rel="noreferrer"
+                title="Built by Drevic — Need a custom web app?"
+                className="hidden lg:inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+              >
+                Built by Drevic
+                <ArrowUpRight className="w-3 h-3 opacity-70" />
+              </a>
             </div>
             <p className="hidden sm:block text-[11px] text-zinc-400 mt-0.5">MTA Data (Nov 2025 – Oct 2026) • Human &amp; Economic Impact</p>
           </div>
