@@ -84,5 +84,16 @@ button:active { transform: scale(0.97); }
 .leaflet-tooltip:before { display: none; }
 .leaflet-popup-content { margin: 12px 14px !important; font-size: 12.5px; line-height: 1.45; }
 .leaflet-interactive { cursor: pointer; }
-@media (min-width: 640px) { .leaflet-bottom.leaflet-right { margin-bottom: 58px; } .drawer-open .leaflet-bottom.leaflet-right { right: 404px; } }
+@media (min-width: 768px) { .leaflet-bottom.leaflet-right { margin-bottom: 58px; } .drawer-open .leaflet-bottom.leaflet-right { right: 404px; } }
+
+/* ---- Mobile: map-first + bottom sheet ---- */
+html, body { overscroll-behavior: none; overflow-x: hidden; }
+.is-mobile .leaflet-bottom { bottom: var(--sheet-h, 0px); transition: bottom .32s cubic-bezier(.22,1,.36,1); }
+.is-mobile .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px !important; }
+.is-mobile .leaflet-control-attribution { font-size: 9px !important; max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-mobile .leaflet-popup-content { max-width: calc(100vw - 72px) !important; overflow-wrap: anywhere; }
+.is-mobile .leaflet-popup-content > div { min-width: 0 !important; }
+.is-mobile .leaflet-popup-close-button { width: 36px !important; height: 36px !important; font-size: 22px !important; line-height: 36px !important; }
+.is-mobile aside * { max-width: 100%; }
+.is-mobile aside { overflow-x: hidden; }
 @media (hover: none) { .leaflet-control-zoom { display: none; } }

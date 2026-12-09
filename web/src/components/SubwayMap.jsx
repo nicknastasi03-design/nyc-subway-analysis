@@ -30,6 +30,8 @@ export default function SubwayMap({
   selectedFix,
   selectedStation,
   resetViewTick,
+  topInset = 0,
+  bottomInset = 0,
   mapMode,
   showStations,
   showFixes,
@@ -54,6 +56,19 @@ export default function SubwayMap({
   const alertsLayerRef = useRef(null)
   const fixesLayerRef = useRef(null)
   const bikesLayerRef = useRef(null)
+  // Space covered by overlaid UI (mobile header / bottom sheet), so targets land in the visible map area.
+  const insetRef = useRef({ top: 0, bottom: 0 })
+  insetRef.current = { top: topInset, bottom: bottomInset }
+  useEffect(() => {
+    L.Popup.prototype.options.autoPanPaddingTopLeft = L.point(12, topInset + 12)
+    L.Popup.prototype.options.autoPanPaddingBottomRight = L.point(12, bottomInset + 12)
+  }, [topInset, bottomInset])
+  const flyVisible = (map, latlng, zoom, opts) => {
+    const { top, bottom } = insetRef.current
+    if (!top && !bottom) return map.flyTo(latlng, zoom, opts)
+    const pt = map.project(latlng, zoom).add([0, (bottom - top) / 2])
+    return map.flyTo(map.unproject(pt, zoom), zoom, opts)
+  }
 
   useEffect(() => {
     if (mapRef.current) return
@@ -307,7 +322,7 @@ export default function SubwayMap({
     })
 
     if (map && focusedMarker && focusedCoords) {
-      map.flyTo(focusedCoords, 14, { duration: 0.75 })
+      flyVisible(map, focusedCoords, 14, { duration: 0.75 })
       focusedMarker.openPopup()
     }
   }, [liveAlertPins, selectedAlert, onSelectAlert])
@@ -348,7 +363,7 @@ export default function SubwayMap({
       const marker = L.marker([fx.lat, fx.lon], { icon, zIndexOffset: 500 })
       marker.on('click', () => {
         onSelectFix(fx)
-        map.flyTo([fx.lat, fx.lon], 14, { duration: 0.75 })
+        flyVisible(map, [fx.lat, fx.lon], 14, { duration: 0.75 })
       })
       marker.bindTooltip(
         `<div class="text-xs max-w-[240px]">
@@ -365,19 +380,19 @@ export default function SubwayMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map || !selectedFix) return
-    map.flyTo([selectedFix.lat, fxLat(selectedFix)], 14, { duration: 0.75 })
+    flyVisible(map, [selectedFix.lat, fxLat(selectedFix)], 14, { duration: 0.75 })
   }, [selectedFix])
 
   useEffect(() => {
     const map = mapRef.current
     if (!map || !selectedStation) return
-    map.flyTo([selectedStation.lat, selectedStation.lon], 15, { duration: 0.8 })
+    flyVisible(map, [selectedStation.lat, selectedStation.lon], 15, { duration: 0.8 })
   }, [selectedStation])
 
   useEffect(() => {
     const map = mapRef.current
     if (!map || !resetViewTick) return
-    map.flyTo([40.7306, -73.965], 12, { duration: 0.75 })
+    flyVisible(map, [40.7306, -73.965], 12, { duration: 0.75 })
   }, [resetViewTick])
 
   // Render Citi Bike Docks when Bikes tab is active
@@ -432,7 +447,7 @@ export default function SubwayMap({
     })
 
     if (map && focusedMarker && focusedCoords) {
-      map.flyTo(focusedCoords, 15, { duration: 0.75 })
+      flyVisible(map, focusedCoords, 15, { duration: 0.75 })
       focusedMarker.openPopup()
     }
   }, [bikeDocks, showBikeDocks, selectedBikeDock, onSelectBikeDock])

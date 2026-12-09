@@ -13,6 +13,7 @@ import {
   DollarSign,
   Download,
   Info,
+  LayoutGrid,
   MapPin,
   PanelRightClose,
   PanelRightOpen,
@@ -34,6 +35,41 @@ import DataTableModal from './components/DataTableModal'
 // Transparent everyday-impact assumptions:
 // ~450 riders aboard per delayed train; ~12 min avg delay at ~$35/hr NYC median time value (~$7/rider-trip)
 const RIDERS_PER_TRAIN = 450
+
+// Phones + small tablets get the map-first layout with a draggable bottom sheet.
+const MOBILE_Q = '(max-width: 767px)'
+const isMobileNow = () => typeof window !== 'undefined' && !!window.matchMedia?.(MOBILE_Q).matches
+function useIsMobile() {
+  const [m, setM] = useState(isMobileNow)
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_Q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return m
+}
+
+function useElementHeight(ref) {
+  const [h, setH] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setH(el.offsetHeight))
+    ro.observe(el)
+    setH(el.offsetHeight)
+    return () => ro.disconnect()
+  })
+  return h
+}
+
+const SIBLING_APPS = [
+  { href: 'https://airport.nycsubway.app', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
+  { href: 'https://crowd.nycsubway.app', label: 'Crowds', desc: 'Street fairs, parades & closures today', dot: 'bg-amber-400' },
+  { href: 'https://pitstop.nycsubway.app', label: 'Pitstop', desc: 'Open bathrooms & LinkNYC Wi-Fi', dot: 'bg-sky-300' },
+  { href: 'https://food.nycsubway.app', label: 'FoodSafe', desc: 'Restaurant health inspections', dot: 'bg-emerald-400' },
+  { href: 'https://www.checkmyblock.me', label: 'CheckMyBlock', desc: 'NYC lease & block radar', dot: 'bg-amber-300' },
+]
 const COST_PER_RIDER_DELAY = 7
 
 function fmtMoney(n) {
@@ -179,7 +215,18 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const [liveTrains, setLiveTrains] = useState([])
   const [trainWarnings, setTrainWarnings] = useState([])
   const [trainsUpdated, setTrainsUpdated] = useState('')
-  const [drawerOpen, setDrawerOpen] = useState(true)
+  const isMobile = useIsMobile()
+  // Desktop: side panel open by default. Mobile: sheet starts collapsed (peek) so the map is usable.
+  const [drawerOpen, setDrawerOpen] = useState(() => !isMobileNow())
+  const [sheetFull, setSheetFull] = useState(false)
+  const [appsMenuOpen, setAppsMenuOpen] = useState(false)
+  const [dragH, setDragH] = useState(null)
+  const [vh, setVh] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
+  const sheetRef = useRef(null)
+  const sheetHeadRef = useRef(null)
+  const mobileTopRef = useRef(null)
+  const dragRef = useRef(null)
+  const justDraggedRef = useRef(false)
   const [activeFixes, setActiveFixes] = useState({})
   const [showTableModal, setShowTableModal] = useState(false)
   const [dataSort, setDataSort] = useState('ttm_delays')
@@ -738,11 +785,225 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // ---- Mobile bottom sheet: peek / half / full ----
+  useEffect(() => {
+    const on = () => setVh(window.innerHeight)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  const sheetHeadH = useElementHeight(sheetHeadRef)
+  const mobileTopH = useElementHeight(mobileTopRef)
+  const sheetH = useElementHeight(sheetRef)
+  const sheetSnap = !drawerOpen ? 'peek' : sheetFull ? 'full' : 'half'
+  const snapPx = {
+    peek: sheetHeadH,
+    half: Math.round(vh * 0.5),
+    full: Math.max(Math.round(vh * 0.5), vh - mobileTopH - 16),
+  }
+  const applySnap = (s) => {
+    setDrawerOpen(s !== 'peek')
+    setSheetFull(s === 'full')
+  }
+  const cycleSnap = () => applySnap(sheetSnap === 'peek' ? 'half' : sheetSnap === 'half' ? 'full' : 'peek')
+  const onHandleDown = (e) => {
+    dragRef.current = { y: e.clientY, h: sheetRef.current?.offsetHeight || 0, moved: false, last: null }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const onHandleMove = (e) => {
+    const d = dragRef.current
+    if (!d) return
+    const dy = d.y - e.clientY
+    if (Math.abs(dy) > 6) d.moved = true
+    if (!d.moved) return
+    d.last = Math.min(snapPx.full, Math.max(snapPx.peek, d.h + dy))
+    setDragH(d.last)
+  }
+  const onHandleUp = () => {
+    const d = dragRef.current
+    dragRef.current = null
+    if (!d || !d.moved || d.last == null) return
+    justDraggedRef.current = true
+    const dir = d.last - d.h
+    // Nearest snap, nudged in the drag direction so short flicks still move a step.
+    const biased = d.last + Math.sign(dir) * 60
+    const best = Object.entries(snapPx).reduce((a, b) => (Math.abs(b[1] - biased) < Math.abs(a[1] - biased) ? b : a))[0]
+    setDragH(null)
+    applySnap(best)
+  }
+  const onHandleClick = () => {
+    if (justDraggedRef.current) { justDraggedRef.current = false; return }
+    cycleSnap()
+  }
+  const sheetHeightCss =
+    dragH != null ? `${dragH}px`
+      : sheetSnap === 'peek' ? `calc(${sheetHeadH}px + env(safe-area-inset-bottom))`
+      : `${snapPx[sheetSnap]}px`
+
+  const layersMenu = (pos) => (
+            <div className={`${pos} rounded-xl bg-[#12151b]/98 border border-zinc-700 shadow-2xl p-2 space-y-1 z-[1100]`}>
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                Extra Map Modes
+              </div>
+              {[
+                { id: 'downtime', label: 'Track Work' },
+                { id: 'otp', label: 'Least On-Time' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setMapMode(m.id)
+                    setLayersMenuOpen(false)
+                  }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
+                    mapMode === m.id ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-zinc-800'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+
+              <div className="h-px bg-zinc-800 my-1" />
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                Map Layers
+              </div>
+              <button
+                onClick={() => setShowTrains(!showTrains)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Train className="w-3.5 h-3.5 text-emerald-400" />
+                  Live Trains {liveTrains.length > 0 ? `(${liveTrains.length})` : ''}
+                </span>
+                <span className="text-[10px] text-zinc-400">{showTrains ? 'On' : 'Off'}</span>
+              </button>
+              <button
+                onClick={() => setShowStations(!showStations)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
+                  Stations
+                </span>
+                <span className="text-[10px] text-zinc-400">{showStations ? 'On' : 'Off'}</span>
+              </button>
+              <button
+                onClick={() => setShowFixes(!showFixes)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 text-amber-400" />
+                  Fix Pins
+                </span>
+                <span className="text-[10px] text-zinc-400">{showFixes ? 'On' : 'Off'}</span>
+              </button>
+
+              <div className="h-px bg-zinc-800 my-1" />
+              <button
+                onClick={() => {
+                  setShowTableModal(true)
+                  setLayersMenuOpen(false)
+                }}
+                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                Full Data Table
+              </button>
+              <a
+                href="/NYC_Subway_System_Breakdown_2026.xlsx"
+                download="NYC_Subway_System_Breakdown_2026.xlsx"
+                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 hover:bg-zinc-800"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Excel
+              </a>
+            </div>
+  )
+  const stationFinder = (mobile) => (
+        <div className={mobile ? 'relative' : 'pointer-events-auto relative shrink-0'}>
+          <div className={`flex items-center gap-1.5 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-2.5 ${mobile ? 'h-11' : 'py-2'} shadow-xl focus-within:border-zinc-500 transition-colors`}>
+            <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <input
+              type="text"
+              value={stationQuery}
+              onChange={(e) => setStationQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') { setStationQuery(''); e.currentTarget.blur() }
+                if (e.key === 'Enter' && filteredStations[0]) {
+                  const st = filteredStations[0]
+                  setSelectedStation(st); setStationQuery('')
+                  if (st.routes[0]) handleSelectLine(st.routes[0])
+                }
+              }}
+              id="station-search"
+              aria-label="Find your station"
+              placeholder={mobile ? 'Find your station' : 'Find your station  /'}
+              className={mobile ? 'bg-transparent text-base text-white placeholder-zinc-500 outline-none w-full min-w-0' : 'bg-transparent text-xs text-white placeholder-zinc-500 outline-none w-40'}
+            />
+            {stationQuery && (
+              <button onClick={() => setStationQuery('')} aria-label="Clear search" className={mobile ? 'w-9 h-9 -mr-1.5 text-zinc-400 text-lg leading-none' : 'text-zinc-500 hover:text-white text-sm leading-none'}>×</button>
+            )}
+          </div>
+          {filteredStations.length > 0 && (
+            <div className={mobile ? 'mt-1.5 max-h-[40dvh] overflow-y-auto bg-[#12151b] border border-zinc-700 rounded-xl' : 'absolute bottom-11 left-0 w-64 bg-[#12151b] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50'}>
+              {filteredStations.map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => {
+                    setSelectedStation(st)
+                    setStationQuery('')
+                    if (st.routes[0]) handleSelectLine(st.routes[0])
+                  }}
+                  className={`w-full text-left px-3 ${mobile ? 'min-h-11 text-sm' : 'py-2 text-xs'} hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0`}
+                >
+                  <span className="text-zinc-100 font-medium truncate">{st.name}</span>
+                  <span className="text-[10px] text-zinc-400 shrink-0">{st.routes.join(' ')}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+  )
+  const lineButtons = (mobile) => (
+    <>
+          {myCommute && (
+            <button
+              onClick={loadMyCommute}
+              className={`${mobile ? 'h-9 px-3' : 'px-2.5 py-1'} rounded-lg text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 inline-flex items-center gap-1 shrink-0 transition cursor-pointer`}
+              title={myCommute.station ? `${myCommute.line} at ${myCommute.station.name}` : `${myCommute.line} Train`}
+            >
+              <Star className="w-3 h-3" fill="currentColor" />
+              My {myCommute.line}
+            </button>
+          )}
+          <button
+            onClick={() => setSelectedLine(null)}
+            className={`${mobile ? 'h-9 px-3' : 'px-2.5 py-1'} rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
+              !selectedLine ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'
+            }`}
+          >
+            All
+          </button>
+          {['1','2','3','4','5','6','7','A','C','E','B','D','F','M','G','JZ','L','N','Q','R'].map((l) => (
+            <SubwayBullet
+              key={l}
+              line={l}
+              size={mobile ? 'touch' : 'md'}
+              active={selectedLine === l}
+              onClick={() => handleSelectLine(selectedLine === l ? null : l)}
+              title={`${l} Train (${lineStatsMap[l]?.ttm_delays.toLocaleString()} delays)`}
+            />
+          ))}
+    </>
+  )
+
   const ridersShown = useCountUp(simulation.dailyRidersLate)
   const costShown = useCountUp(simulation.dailyCost)
 
   return (
-    <div className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden select-none ${drawerOpen ? 'drawer-open' : ''}`}>
+    <div
+      className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''}`}
+      style={{ '--sheet-h': `${isMobile ? sheetH : 0}px` }}
+    >
       {/* FULLSCREEN INTERACTIVE MAP */}
       <SubwayMap
         geojson={parsedGeojson}
@@ -754,6 +1015,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         selectedFix={selectedFix}
         selectedStation={selectedStation}
         resetViewTick={resetViewTick}
+        topInset={isMobile ? mobileTopH + 8 : 0}
+        bottomInset={isMobile ? sheetH : 0}
         mapMode={mapMode}
         showStations={showStations}
         showFixes={showFixes}
@@ -778,7 +1041,98 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         }}
       />
 
+      {/* MOBILE TOP BAR: title row + scrollable map-mode pills */}
+      {isMobile && (
+        <header ref={mobileTopRef} className="fx-rise absolute top-0 left-0 right-0 z-[1001] px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] space-y-1.5 pointer-events-none">
+          <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-11 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl pl-3 pr-1 shadow-xl">
+            <span className="fx-live w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+            <h1 className="ml-1.5 text-[13px] font-bold tracking-tight text-white truncate min-w-0">NYC Subway Tracker</h1>
+            <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="w-9 h-11 shrink-0 inline-flex items-center justify-center text-zinc-400"><Info className="w-4 h-4" /></button>
+            <button
+              type="button"
+              onClick={() => { setActiveTab('passport'); applySnap('half') }}
+              title="Open your NYC Commuter Passport & Level"
+              className="ml-auto shrink-0 h-11 px-1 inline-flex items-center"
+            >
+              <span className="h-8 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 text-[11px] font-semibold text-emerald-300 tabular-nums">
+                <Award className="w-3 h-3" />
+                Lv {passportStats.current.level}
+              </span>
+            </button>
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => { setAppsMenuOpen((v) => !v); setLayersMenuOpen(false) }}
+                aria-expanded={appsMenuOpen}
+                aria-haspopup="menu"
+                className="h-11 px-2.5 inline-flex items-center gap-1 rounded-lg text-xs font-semibold text-zinc-200"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" /> Apps <ChevronDown className={`w-3.5 h-3.5 transition ${appsMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {appsMenuOpen && (
+                <div role="menu" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-20px))] rounded-xl bg-[#12151b] border border-zinc-700 shadow-2xl p-1.5 z-[1100]">
+                  <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">More NYC tools</div>
+                  {SIBLING_APPS.map((a) => (
+                    <a key={a.href} role="menuitem" href={a.href} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 min-h-12 px-2.5 py-1.5 rounded-lg hover:bg-zinc-800 active:bg-zinc-800">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${a.dot}`} />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-zinc-100">{a.label}</span>
+                        <span className="block text-[11px] text-zinc-400 truncate">{a.desc}</span>
+                      </span>
+                      <ArrowUpRight className="ml-auto w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="pointer-events-auto relative z-10">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+              {[
+                { id: 'delays', label: 'Delays' },
+                { id: 'safety', label: 'Safety' },
+                { id: 'official', label: 'Lines' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setMapMode(m.id)}
+                  aria-pressed={mapMode === m.id}
+                  className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md ${
+                    mapMode === m.id ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#12151b]/95 text-zinc-300 border-zinc-800'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => { setLayersMenuOpen((v) => !v); setAppsMenuOpen(false) }}
+                aria-expanded={layersMenuOpen}
+                className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md inline-flex items-center gap-1 ${
+                  ['downtime', 'otp'].includes(mapMode) || layersMenuOpen ? 'bg-zinc-800 text-white border-zinc-600' : 'bg-[#12151b]/95 text-zinc-300 border-zinc-800'
+                }`}
+              >
+                Layers <ChevronDown className={`w-3.5 h-3.5 transition ${layersMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <button
+                onClick={() => setResetViewTick((t) => t + 1)}
+                aria-label="Recenter map on NYC"
+                className="shrink-0 h-11 w-11 rounded-full border border-zinc-800 bg-[#12151b]/95 text-zinc-300 shadow-lg backdrop-blur-md inline-flex items-center justify-center"
+              >
+                <Compass className="w-4 h-4" />
+              </button>
+            </div>
+            {layersMenuOpen && layersMenu('absolute left-0 top-full mt-2 w-60 max-w-[calc(100vw-20px)] [&_button]:min-h-11 [&_a]:min-h-11 [&_button]:text-sm [&_a]:text-sm')}
+          </div>
+        </header>
+      )}
+      {(appsMenuOpen || (isMobile && layersMenuOpen)) && (
+        <div className="absolute inset-0 z-[1000]" aria-hidden="true" onClick={() => { setAppsMenuOpen(false); setLayersMenuOpen(false) }} />
+      )}
+
       {/* TOP BAR: EDITORIAL HEADER + REAL-WORLD IMPACT */}
+      {!isMobile && (
       <header className="fx-rise absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 z-[1000] pointer-events-none flex flex-wrap items-center justify-between gap-2.5">
         <div className="pointer-events-auto flex flex-wrap items-center gap-4 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-4 py-2.5 shadow-xl">
           <div className="pr-4 border-r border-zinc-800">
@@ -925,85 +1279,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
 
-          {layersMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-[#12151b]/98 border border-zinc-700 shadow-2xl p-2 space-y-1 z-[1100]">
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                Extra Map Modes
-              </div>
-              {[
-                { id: 'downtime', label: 'Track Work' },
-                { id: 'otp', label: 'Least On-Time' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    setMapMode(m.id)
-                    setLayersMenuOpen(false)
-                  }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
-                    mapMode === m.id ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-zinc-800'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-
-              <div className="h-px bg-zinc-800 my-1" />
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                Map Layers
-              </div>
-              <button
-                onClick={() => setShowTrains(!showTrains)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Train className="w-3.5 h-3.5 text-emerald-400" />
-                  Live Trains {liveTrains.length > 0 ? `(${liveTrains.length})` : ''}
-                </span>
-                <span className="text-[10px] text-zinc-400">{showTrains ? 'On' : 'Off'}</span>
-              </button>
-              <button
-                onClick={() => setShowStations(!showStations)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                  Stations
-                </span>
-                <span className="text-[10px] text-zinc-400">{showStations ? 'On' : 'Off'}</span>
-              </button>
-              <button
-                onClick={() => setShowFixes(!showFixes)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5 text-amber-400" />
-                  Fix Pins
-                </span>
-                <span className="text-[10px] text-zinc-400">{showFixes ? 'On' : 'Off'}</span>
-              </button>
-
-              <div className="h-px bg-zinc-800 my-1" />
-              <button
-                onClick={() => {
-                  setShowTableModal(true)
-                  setLayersMenuOpen(false)
-                }}
-                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <Table2 className="w-3.5 h-3.5" />
-                Full Data Table
-              </button>
-              <a
-                href="/NYC_Subway_System_Breakdown_2026.xlsx"
-                download="NYC_Subway_System_Breakdown_2026.xlsx"
-                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 hover:bg-zinc-800"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Download Excel
-              </a>
-            </div>
-          )}
+          {layersMenuOpen && layersMenu('absolute right-0 top-full mt-2 w-56')}
 
           <button
             onClick={() => setResetViewTick((t) => t + 1)}
@@ -1023,9 +1299,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           </button>
         </div>
       </header>
+      )}
 
       {/* SIMPLE LEGEND */}
-      <div className="fx-rise fx-d3 absolute bottom-[64px] left-3 z-[1000] pointer-events-none hidden sm:block">
+      <div className="fx-rise fx-d3 absolute bottom-[64px] left-3 z-[1000] pointer-events-none hidden md:block">
         <div className="pointer-events-auto bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 text-[11px] text-zinc-300 space-y-1 shadow-lg">
           {mapMode !== 'official' ? (
             <div className="flex items-center gap-3">
@@ -1048,17 +1325,50 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         </div>
       </div>
 
-      {/* RIGHT PANEL */}
-      {drawerOpen && (
-        <aside className="fx-rise fx-d2 absolute left-0 right-0 bottom-0 h-[62dvh] sm:h-auto sm:left-auto sm:top-32 xl:top-20 sm:right-3 sm:bottom-16 w-full sm:w-[390px] sm:max-w-[calc(100vw-24px)] z-[1000] bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-t-2xl sm:rounded-xl pb-[env(safe-area-inset-bottom)] shadow-2xl flex flex-col overflow-hidden">
-          <button
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Hide panel and show the map"
-            className="sm:hidden flex flex-col items-center gap-0.5 pt-1.5 pb-0.5 text-[10px] text-zinc-500"
-          >
-            <span className="h-1 w-10 rounded-full bg-zinc-700" />
-            <span className="inline-flex items-center gap-0.5">Show map <ChevronDown className="w-3 h-3" /></span>
-          </button>
+      {/* RIGHT PANEL (desktop) / BOTTOM SHEET (mobile) */}
+      {(drawerOpen || isMobile) && (
+        <aside
+          ref={sheetRef}
+          aria-label="Details panel"
+          style={isMobile ? { height: sheetHeightCss, transition: dragH != null || !sheetHeadH ? 'none' : 'height .32s cubic-bezier(.22,1,.36,1)' } : undefined}
+          className={isMobile
+            ? 'absolute left-0 right-0 bottom-0 z-[1000] bg-[#12151b]/97 backdrop-blur-md border-t border-x border-zinc-800 rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,.5)] flex flex-col overflow-hidden overscroll-contain'
+            : 'fx-rise fx-d2 absolute top-32 xl:top-20 right-3 bottom-16 w-[390px] max-w-[calc(100vw-24px)] z-[1000] bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl shadow-2xl flex flex-col overflow-hidden'}
+        >
+          <div ref={sheetHeadRef} className="shrink-0">
+          {isMobile && (
+            <>
+              <button
+                type="button"
+                onPointerDown={onHandleDown}
+                onPointerMove={onHandleMove}
+                onPointerUp={onHandleUp}
+                onPointerCancel={onHandleUp}
+                onClick={onHandleClick}
+                aria-label={sheetSnap === 'full' ? 'Collapse panel to show the map' : 'Expand panel'}
+                className="w-full touch-none select-none flex flex-col items-center gap-1 pt-2 pb-1.5 px-3 cursor-grab active:cursor-grabbing"
+              >
+                <span className="h-1.5 w-11 rounded-full bg-zinc-600" />
+                <span className="w-full flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                  <span className="text-zinc-400 truncate">
+                    <Users className="inline w-3 h-3 -mt-0.5 mr-1 text-zinc-500" />~{fmtCompact(ridersShown)} late/day
+                    <span className="mx-1.5 text-zinc-600">·</span>
+                    <span className="text-rose-400 font-semibold">~{fmtMoney(costShown)}</span> lost
+                  </span>
+                  <span className="shrink-0 inline-flex items-center gap-0.5 text-zinc-500">
+                    {sheetSnap === 'full' ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+                    {sheetSnap === 'peek' ? 'More' : sheetSnap === 'half' ? 'Full' : 'Map'}
+                  </span>
+                </span>
+              </button>
+              <div className="px-2.5 pb-2 space-y-2">
+                {stationFinder(true)}
+                <div className="no-scrollbar fade-x flex items-center gap-2 overflow-x-auto py-1 -mx-0.5 px-0.5">
+                  {lineButtons(true)}
+                </div>
+              </div>
+            </>
+          )}
           <div className="flex overflow-x-auto no-scrollbar border-b border-zinc-800 bg-zinc-950/60 p-1 gap-1">
             {[
               { id: 'alerts', label: `Live (${filteredAlerts.length})` },
@@ -1071,8 +1381,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             ].map((t) => (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                onClick={() => { setActiveTab(t.id); if (isMobile && sheetSnap === 'peek') applySnap('half') }}
+                className={`${isMobile ? 'min-h-11 px-3.5' : 'px-2.5 py-1.5'} rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                   activeTab === t.id
                     ? 'bg-zinc-800 text-white font-semibold'
                     : 'text-zinc-400 hover:text-zinc-200'
@@ -1081,6 +1391,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 {t.label}
               </button>
             ))}
+          </div>
           </div>
 
           {/* TAB 1: NEW FIXES */}
@@ -2146,92 +2457,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         </aside>
       )}
 
-      {/* BOTTOM STATION SEARCH + LINE SELECTOR */}
-      <div className={`fx-rise fx-d3 absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 ${drawerOpen ? 'sm:right-[410px] hidden sm:flex' : 'flex'} max-w-[calc(100vw-24px)] z-[1000] pointer-events-none flex-nowrap items-center gap-2`}>
-        {/* Quick Station Finder */}
-        <div className="pointer-events-auto relative shrink-0">
-          <div className="flex items-center gap-1.5 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-2.5 py-2 shadow-xl focus-within:border-zinc-500 transition-colors">
-            <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            <input
-              type="text"
-              value={stationQuery}
-              onChange={(e) => setStationQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') { setStationQuery(''); e.currentTarget.blur() }
-                if (e.key === 'Enter' && filteredStations[0]) {
-                  const st = filteredStations[0]
-                  setSelectedStation(st); setStationQuery('')
-                  if (st.routes[0]) handleSelectLine(st.routes[0])
-                }
-              }}
-              id="station-search"
-              aria-label="Find your station"
-              placeholder="Find your station  /"
-              className="bg-transparent text-xs text-white placeholder-zinc-500 outline-none w-32 sm:w-40"
-            />
-            {stationQuery && (
-              <button onClick={() => setStationQuery('')} aria-label="Clear search" className="text-zinc-500 hover:text-white text-sm leading-none">×</button>
-            )}
+      {/* BOTTOM STATION SEARCH + LINE SELECTOR (desktop; mobile has it in the sheet) */}
+      {!isMobile && (
+        <div className={`fx-rise fx-d3 absolute bottom-3 left-3 ${drawerOpen ? 'right-[410px]' : 'right-3'} z-[1000] pointer-events-none flex flex-nowrap items-center gap-2`}>
+          {stationFinder(false)}
+          <div className="pointer-events-auto no-scrollbar fade-x min-w-0 flex items-center gap-1.5 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 shadow-xl overflow-x-auto">
+            {lineButtons(false)}
           </div>
-          {filteredStations.length > 0 && (
-            <div className="absolute bottom-11 left-0 w-64 bg-[#12151b] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50">
-              {filteredStations.map((st) => (
-                <button
-                  key={st.id}
-                  onClick={() => {
-                    setSelectedStation(st)
-                    setStationQuery('')
-                    if (st.routes[0]) handleSelectLine(st.routes[0])
-                  }}
-                  className="w-full text-left px-3 py-2 text-xs hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0"
-                >
-                  <span className="text-zinc-100 font-medium truncate">{st.name}</span>
-                  <span className="text-[10px] text-zinc-400 shrink-0">{st.routes.join(' ')}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
-
-        <div className="pointer-events-auto no-scrollbar fade-x min-w-0 flex items-center gap-1.5 bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 shadow-xl overflow-x-auto">
-          {myCommute && (
-            <button
-              onClick={loadMyCommute}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
-              title={myCommute.station ? `${myCommute.line} at ${myCommute.station.name}` : `${myCommute.line} Train`}
-            >
-              <Star className="w-3 h-3" fill="currentColor" />
-              My {myCommute.line}
-            </button>
-          )}
-          <button
-            onClick={() => setSelectedLine(null)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
-              !selectedLine ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'
-            }`}
-          >
-            All
-          </button>
-          {['1','2','3','4','5','6','7','A','C','E','B','D','F','M','G','JZ','L','N','Q','R'].map((l) => (
-            <SubwayBullet
-              key={l}
-              line={l}
-              size="md"
-              active={selectedLine === l}
-              onClick={() => handleSelectLine(selectedLine === l ? null : l)}
-              title={`${l} Train (${lineStatsMap[l]?.ttm_delays.toLocaleString()} delays)`}
-            />
-          ))}
-        </div>
-      </div>
-
-      {!drawerOpen && (
-        <button
-          onClick={() => setDrawerOpen(true)}
-          className="sm:hidden fx-rise absolute right-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+52px)] z-[1000] inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-950 shadow-xl"
-        >
-          <ChevronUp className="w-3.5 h-3.5" /> Fixes, lines &amp; alerts
-        </button>
       )}
 
       {/* ABOUT / METHODOLOGY */}
