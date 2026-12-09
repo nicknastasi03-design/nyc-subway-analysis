@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import {
   ArrowUpRight,
+  Award,
   Bike,
   Check,
   ChevronDown,
@@ -204,6 +205,74 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       return {}
     }
   })
+  const [passportQuery, setPassportQuery] = useState('')
+  const [passport, setPassport] = useState(() => {
+    try {
+      const saved = localStorage.getItem('nyc_subway_passport_v1')
+      return saved
+        ? JSON.parse(saved)
+        : { visitedStations: [], checkedLines: [], exploredBikes: false, exploredSafety: false }
+    } catch {
+      return { visitedStations: [], checkedLines: [], exploredBikes: false, exploredSafety: false }
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nyc_subway_passport_v1', JSON.stringify(passport))
+    } catch {
+      /* ignore */
+    }
+  }, [passport])
+
+  useEffect(() => {
+    if (activeTab === 'bikes' && !passport.exploredBikes) {
+      setPassport((p) => ({ ...p, exploredBikes: true }))
+    } else if (activeTab === 'safety' && !passport.exploredSafety) {
+      setPassport((p) => ({ ...p, exploredSafety: true }))
+    }
+  }, [activeTab, passport.exploredBikes, passport.exploredSafety])
+
+  const passportStats = useMemo(() => {
+    const xp =
+      (passport.visitedStations?.length || 0) * 25 +
+      (passport.checkedLines?.length || 0) * 10 +
+      (passport.exploredBikes ? 20 : 0) +
+      (passport.exploredSafety ? 20 : 0)
+    const tiers = [
+      { level: 1, title: 'Tourist', min: 0, next: 100 },
+      { level: 2, title: 'Straphanger', min: 100, next: 300 },
+      { level: 3, title: 'Express Rider', min: 300, next: 650 },
+      { level: 4, title: 'Borough Boss', min: 650, next: 1200 },
+      { level: 5, title: 'Transit Mayor', min: 1200, next: 1200 },
+    ]
+    const current = [...tiers].reverse().find((t) => xp >= t.min) || tiers[0]
+    const pct =
+      current.level === 5
+        ? 100
+        : Math.min(100, Math.round(((xp - current.min) / (current.next - current.min)) * 100))
+    const visitedSet = new Set(passport.visitedStations || [])
+    const badges = [
+      { id: 'first', label: 'First Stamp', unlocked: visitedSet.size >= 1 },
+      { id: 'lines', label: 'Line Scout (3+)', unlocked: (passport.checkedLines?.length || 0) >= 3 },
+      { id: 'bikes', label: 'E-Bike Pro', unlocked: !!passport.exploredBikes },
+      { id: 'safety', label: 'Safety Spotter', unlocked: !!passport.exploredSafety },
+      { id: 'explorer', label: '10 Stations', unlocked: visitedSet.size >= 10 },
+      { id: 'legend', label: '25 Stations', unlocked: visitedSet.size >= 25 },
+    ]
+    return { xp, current, pct, visitedSet, badges }
+  }, [passport])
+
+  const toggleStationStamp = useCallback((stationId) => {
+    setPassport((prev) => {
+      const list = prev.visitedStations || []
+      const exists = list.includes(stationId)
+      return {
+        ...prev,
+        visitedStations: exists ? list.filter((id) => id !== stationId) : [...list, stationId],
+      }
+    })
+  }, [])
 
   const lineStatsMap = useMemo(() => {
     const m = {}
@@ -280,6 +349,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     if (line) {
       setActiveTab('line')
       setDrawerOpen(true)
+      setPassport((prev) => {
+        const list = prev.checkedLines || []
+        return list.includes(line) ? prev : { ...prev, checkedLines: [...list, line] }
+      })
     }
   }, [])
 
@@ -742,6 +815,18 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 CheckMyBlock
                 <ArrowUpRight className="w-3 h-3 opacity-80" />
               </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('passport')
+                  setDrawerOpen(true)
+                }}
+                title="Open your NYC Commuter Passport & Level"
+                className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-400/25 cursor-pointer"
+              >
+                <Award className="w-3 h-3" />
+                Lv {passportStats.current.level} · {passportStats.xp} XP
+              </button>
             </div>
             <p className="hidden sm:block text-[11px] text-zinc-400 mt-0.5">MTA Data (Nov 2025 – Oct 2026) • Human &amp; Economic Impact</p>
           </div>
@@ -956,11 +1041,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             <span className="h-1 w-10 rounded-full bg-zinc-700" />
             <span className="inline-flex items-center gap-0.5">Show map <ChevronDown className="w-3 h-3" /></span>
           </button>
-          <div className="grid grid-cols-6 border-b border-zinc-800 bg-zinc-950/60 p-1 gap-1">
+          <div className="flex overflow-x-auto no-scrollbar border-b border-zinc-800 bg-zinc-950/60 p-1 gap-1">
             {[
               { id: 'alerts', label: `Live (${filteredAlerts.length})` },
               { id: 'bikes', label: 'Bikes' },
               { id: 'safety', label: 'Safety' },
+              { id: 'passport', label: 'Passport' },
               { id: 'line', label: 'Line' },
               { id: 'fixes', label: `Fixes (${simulation.enabledCount})` },
               { id: 'data', label: 'Data' },
@@ -968,7 +1054,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                   activeTab === t.id
                     ? 'bg-zinc-800 text-white font-semibold'
                     : 'text-zinc-400 hover:text-zinc-200'
@@ -1917,6 +2003,112 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* TAB 7: NYC COMMUTER PASSPORT & LEVEL SYSTEM */}
+          {activeTab === 'passport' && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/15 via-zinc-950 to-zinc-950 border border-emerald-500/35 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                      NYC Rider Rank • Level {passportStats.current.level}
+                    </div>
+                    <div className="text-lg font-bold text-white flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-emerald-400" />
+                      {passportStats.current.title}
+                    </div>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <div className="text-base font-bold text-emerald-300">{passportStats.xp} XP</div>
+                    <div className="text-[10px] text-zinc-400">
+                      {passportStats.visitedSet.size}/{stationsData.length} stations
+                    </div>
+                  </div>
+                </div>
+                <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 transition-all duration-500"
+                    style={{ width: `${passportStats.pct}%` }}
+                  />
+                </div>
+                <div className="text-[10px] text-zinc-400 flex justify-between">
+                  <span>Stamp stations (+25 XP) • Check lines (+10 XP)</span>
+                  {passportStats.current.level < 5 && (
+                    <span>Next: {passportStats.current.next} XP</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {passportStats.badges.map((b) => (
+                  <div
+                    key={b.id}
+                    className={`p-2 rounded-lg border text-center text-[10px] font-semibold ${
+                      b.unlocked
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        : 'bg-zinc-950/60 border-zinc-800 text-zinc-500'
+                    }`}
+                  >
+                    {b.unlocked ? '★ ' : ''}
+                    {b.label}
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold text-zinc-200">
+                  472-Station Passport (Stamp where you&apos;ve ridden)
+                </div>
+                <input
+                  type="text"
+                  value={passportQuery}
+                  onChange={(e) => setPassportQuery(e.target.value)}
+                  placeholder="Search station (e.g. Bergen, Grand Army, 14 St)..."
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                />
+                <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
+                  {stationsData
+                    .filter((st) =>
+                      !passportQuery.trim()
+                        ? true
+                        : st.name.toLowerCase().includes(passportQuery.trim().toLowerCase())
+                    )
+                    .slice(0, 20)
+                    .map((st) => {
+                      const stamped = passportStats.visitedSet.has(st.id)
+                      return (
+                        <div
+                          key={st.id}
+                          className="p-2 rounded-lg bg-zinc-950/75 border border-zinc-800 flex items-center justify-between gap-2"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSelectedStation(st)}
+                            className="text-left min-w-0 flex-1 cursor-pointer"
+                          >
+                            <div className="text-xs font-semibold text-white truncate">{st.name}</div>
+                            <div className="text-[10px] text-zinc-400">
+                              {st.routes.join(' ')} • {st.borough || 'NYC'}
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleStationStamp(st.id)}
+                            className={`shrink-0 px-2.5 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
+                              stamped
+                                ? 'bg-emerald-500 text-zinc-950 border-emerald-500'
+                                : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:border-emerald-400'
+                            }`}
+                          >
+                            {stamped ? 'Stamped ✓' : '+25 XP'}
+                          </button>
+                        </div>
+                      )
+                    })}
+                </div>
+              </div>
             </div>
           )}
 
