@@ -206,7 +206,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       return null
     }
   })
-  const [activeTab, setActiveTab] = useState('alerts') // 'alerts' | 'line' | 'safety' | 'fixes' | 'data'
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search).get('tab')
+      if (p === 'bikes' || window.location.hash === '#bikes') return 'bikes'
+    }
+    return 'alerts'
+  }) // 'alerts' | 'bikes' | 'line' | 'safety' | 'passport' | 'fixes' | 'data'
   const [layersMenuOpen, setLayersMenuOpen] = useState(false)
   const [mapMode, setMapMode] = useState('delays') // 'delays' | 'downtime' | 'otp' | 'safety' | 'official'
   const [showStations, setShowStations] = useState(true)
@@ -999,6 +1005,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const ridersShown = useCountUp(simulation.dailyRidersLate)
   const costShown = useCountUp(simulation.dailyCost)
 
+  const openCitiBikeTab = () => {
+    setActiveTab('bikes')
+    setDrawerOpen(true)
+    if (isMobile && sheetSnap === 'peek') applySnap('half')
+  }
+
   return (
     <div
       className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''}`}
@@ -1105,6 +1117,19 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   {m.label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={openCitiBikeTab}
+                aria-pressed={activeTab === 'bikes'}
+                className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md inline-flex items-center gap-1.5 ${
+                  activeTab === 'bikes'
+                    ? 'bg-sky-400 text-zinc-950 border-sky-300'
+                    : 'bg-[#12151b]/95 text-sky-300 border-sky-500/40'
+                }`}
+              >
+                <Bike className="w-3.5 h-3.5" />
+                Citi Bike
+              </button>
               <button
                 type="button"
                 onClick={() => { setLayersMenuOpen((v) => !v); setAppsMenuOpen(false) }}
@@ -1268,6 +1293,21 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             </button>
           ))}
 
+          <button
+            type="button"
+            onClick={openCitiBikeTab}
+            aria-pressed={activeTab === 'bikes'}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
+              activeTab === 'bikes'
+                ? 'bg-sky-400 text-zinc-950 font-semibold'
+                : 'text-sky-300 hover:text-sky-200 hover:bg-sky-500/15'
+            }`}
+            title="Live Citi Bike E-Bike Confidence & Dock Health"
+          >
+            <Bike className="w-3.5 h-3.5" />
+            Citi Bike
+          </button>
+
           <div className="h-4 w-px bg-zinc-800 mx-0.5" />
 
           <button
@@ -1372,7 +1412,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           <div className="flex overflow-x-auto no-scrollbar border-b border-zinc-800 bg-zinc-950/60 p-1 gap-1">
             {[
               { id: 'alerts', label: `Live (${filteredAlerts.length})` },
-              { id: 'bikes', label: 'Bikes' },
+              { id: 'bikes', label: 'Citi Bike', icon: Bike },
               { id: 'safety', label: 'Safety' },
               { id: 'passport', label: 'Passport' },
               { id: 'line', label: 'Line' },
@@ -1382,12 +1422,17 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <button
                 key={t.id}
                 onClick={() => { setActiveTab(t.id); if (isMobile && sheetSnap === 'peek') applySnap('half') }}
-                className={`${isMobile ? 'min-h-11 px-3.5' : 'px-2.5 py-1.5'} rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                className={`${isMobile ? 'min-h-11 px-3.5' : 'px-2.5 py-1.5'} rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === t.id
-                    ? 'bg-zinc-800 text-white font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? t.id === 'bikes'
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 font-semibold'
+                      : 'bg-zinc-800 text-white font-semibold'
+                    : t.id === 'bikes'
+                      ? 'text-sky-300/90 hover:text-sky-200'
+                      : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
+                {t.icon && <t.icon className="w-3.5 h-3.5 shrink-0" />}
                 {t.label}
               </button>
             ))}
