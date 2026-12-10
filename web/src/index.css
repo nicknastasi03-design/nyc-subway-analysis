@@ -19,7 +19,11 @@ html, body, #root {
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
 }
 
-.leaflet-tile-pane { filter: brightness(1.15) contrast(1.05); }
+.leaflet-tile-pane { filter: brightness(1.15) contrast(1.05); transition: filter 0.35s ease; }
+.bike-map-theme .leaflet-container { background: #071318 !important; }
+.bike-map-theme .leaflet-tile-pane {
+  filter: sepia(0.28) hue-rotate(155deg) saturate(1.55) brightness(1.08) contrast(1.08);
+}
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {

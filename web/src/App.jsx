@@ -1013,7 +1013,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
   return (
     <div
-      className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''}`}
+      className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
       style={{ '--sheet-h': `${isMobile ? sheetH : 0}px` }}
     >
       {/* FULLSCREEN INTERACTIVE MAP */}
@@ -1040,6 +1040,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         bikeDocks={nearbyBikeDocks}
         showBikeDocks={activeTab === 'bikes'}
         selectedBikeDock={selectedBikeDock}
+        bikeCenter={bikeCenter}
         onSelectLine={handleSelectLine}
         onSelectFix={handleSelectFix}
         onSelectBikeDock={(dock) => setSelectedBikeDock(dock)}
@@ -1108,10 +1109,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               ].map((m) => (
                 <button
                   key={m.id}
-                  onClick={() => setMapMode(m.id)}
-                  aria-pressed={mapMode === m.id}
+                  onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
+                  aria-pressed={activeTab !== 'bikes' && mapMode === m.id}
                   className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md ${
-                    mapMode === m.id ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#12151b]/95 text-zinc-300 border-zinc-800'
+                    activeTab !== 'bikes' && mapMode === m.id ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#12151b]/95 text-zinc-300 border-zinc-800'
                   }`}
                 >
                   {m.label}
@@ -1282,9 +1283,9 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           ].map((m) => (
             <button
               key={m.id}
-              onClick={() => setMapMode(m.id)}
+              onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-                mapMode === m.id
+                activeTab !== 'bikes' && mapMode === m.id
                   ? 'bg-zinc-100 text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70'
               }`}
@@ -1344,24 +1345,45 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       {/* SIMPLE LEGEND */}
       <div className="fx-rise fx-d3 absolute bottom-[64px] left-3 z-[1000] pointer-events-none hidden md:block">
         <div className="pointer-events-auto bg-[#12151b]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 text-[11px] text-zinc-300 space-y-1 shadow-lg">
-          {mapMode !== 'official' ? (
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Fewer Delays
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Moderate
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Worst Delays
-              </span>
-            </div>
+          {activeTab === 'bikes' ? (
+            <>
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-emerald-400 rounded-full" /> Protected Lane
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-sky-400 rounded-full" /> Striped Lane
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-indigo-400 rounded-full" /> Shared
+                </span>
+              </div>
+              <div className="text-zinc-400">
+                Green pins = 2+ working e-bikes · Amber = 1 e-bike · Tap any lane or dock
+              </div>
+            </>
           ) : (
-            <div>Official MTA trunk colors</div>
+            <>
+              {mapMode !== 'official' ? (
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Fewer Delays
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Moderate
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Worst Delays
+                  </span>
+                </div>
+              ) : (
+                <div>Official MTA trunk colors</div>
+              )}
+              <div className="text-zinc-400">
+                Tap a line to see its report · numbered pins are fix ideas
+              </div>
+            </>
           )}
-          <div className="text-zinc-400">
-            Tap a line to see its report · numbered pins are fix ideas
-          </div>
         </div>
       </div>
 

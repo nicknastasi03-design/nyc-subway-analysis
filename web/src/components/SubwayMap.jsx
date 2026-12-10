@@ -43,6 +43,7 @@ export default function SubwayMap({
   bikeDocks = [],
   showBikeDocks = false,
   selectedBikeDock = null,
+  bikeCenter = null,
   onSelectLine,
   onSelectFix,
   onSelectAlert,
@@ -55,7 +56,10 @@ export default function SubwayMap({
   const trainsLayerRef = useRef(null)
   const alertsLayerRef = useRef(null)
   const fixesLayerRef = useRef(null)
+  const bikeLanesLayerRef = useRef(null)
   const bikesLayerRef = useRef(null)
+  const bikeLanesCacheRef = useRef(null)
+  const wasBikeModeRef = useRef(false)
   // Space covered by overlaid UI (mobile header / bottom sheet), so targets land in the visible map area.
   const insetRef = useRef({ top: 0, bottom: 0 })
   insetRef.current = { top: topInset, bottom: bottomInset }
@@ -101,6 +105,7 @@ export default function SubwayMap({
     trainsLayerRef.current = L.layerGroup().addTo(map)
     alertsLayerRef.current = L.layerGroup().addTo(map)
     fixesLayerRef.current = L.layerGroup().addTo(map)
+    bikeLanesLayerRef.current = L.layerGroup().addTo(map)
     bikesLayerRef.current = L.layerGroup().addTo(map)
 
     mapRef.current = map
@@ -119,7 +124,11 @@ export default function SubwayMap({
     layer.clearLayers()
 
     L.geoJSON(geojson, {
+      interactive: !showBikeDocks,
       style: (feature) => {
+        if (showBikeDocks) {
+          return { color: '#475569', weight: 1.5, opacity: 0.06 }
+        }
         const statKey = feature.properties.stat_key
         const stats = lineStatsMap[statKey]
         const alertRoutes = selectedAlert?.routes || []
@@ -156,6 +165,7 @@ export default function SubwayMap({
         return { color, weight, opacity }
       },
       onEachFeature: (feature, lyr) => {
+        if (showBikeDocks) return
         const statKey = feature.properties.stat_key
         const stats = lineStatsMap[statKey]
         lyr.on('click', () => {
@@ -174,14 +184,14 @@ export default function SubwayMap({
         }
       },
     }).addTo(layer)
-  }, [geojson, lineStatsMap, selectedLine, selectedAlert, mapMode, onSelectLine])
+  }, [geojson, lineStatsMap, selectedLine, selectedAlert, mapMode, showBikeDocks, onSelectLine])
 
   // Render Stations
   useEffect(() => {
     const layer = stationsLayerRef.current
     if (!layer || !stations) return
     layer.clearLayers()
-    if (!showStations) return
+    if (!showStations || showBikeDocks) return
 
     stations.forEach((st) => {
       const matchesLine =
@@ -229,14 +239,14 @@ export default function SubwayMap({
       )
       marker.addTo(layer)
     })
-  }, [stations, selectedLine, showStations, mapMode, stationSafetyMap])
+  }, [stations, selectedLine, showStations, mapMode, stationSafetyMap, showBikeDocks])
 
   // Render Live Moving Trains (GTFS-RT)
   useEffect(() => {
     const layer = trainsLayerRef.current
     if (!layer) return
     layer.clearLayers()
-    if (!showTrains || !liveTrains.length) return
+    if (!showTrains || showBikeDocks || !liveTrains.length) return
 
     liveTrains.forEach((tr) => {
       const matchesLine =
@@ -266,7 +276,7 @@ export default function SubwayMap({
       )
       marker.addTo(layer)
     })
-  }, [liveTrains, showTrains, selectedLine])
+  }, [liveTrains, showTrains, selectedLine, showBikeDocks])
 
   // Render Live Police / Track / Emergency Alert Pins
   useEffect(() => {
@@ -274,7 +284,7 @@ export default function SubwayMap({
     const layer = alertsLayerRef.current
     if (!layer) return
     layer.clearLayers()
-    if (!liveAlertPins.length) return
+    if (showBikeDocks || !liveAlertPins.length) return
 
     let focusedMarker = null
     let focusedCoords = null
@@ -325,7 +335,7 @@ export default function SubwayMap({
       flyVisible(map, focusedCoords, 14, { duration: 0.75 })
       focusedMarker.openPopup()
     }
-  }, [liveAlertPins, selectedAlert, onSelectAlert])
+  }, [liveAlertPins, selectedAlert, showBikeDocks, onSelectAlert])
 
   // Render Novel Engineering Fixes Pins
   useEffect(() => {
@@ -333,7 +343,7 @@ export default function SubwayMap({
     const layer = fixesLayerRef.current
     if (!map || !layer || !novelFixes) return
     layer.clearLayers()
-    if (!showFixes) return
+    if (!showFixes || showBikeDocks) return
 
     novelFixes.forEach((fx) => {
       const isEnabled = !!activeFixes[fx.id]
@@ -375,7 +385,7 @@ export default function SubwayMap({
       )
       marker.addTo(layer)
     })
-  }, [novelFixes, activeFixes, selectedFix, showFixes, onSelectFix])
+  }, [novelFixes, activeFixes, selectedFix, showFixes, showBikeDocks, onSelectFix])
 
   useEffect(() => {
     const map = mapRef.current
@@ -394,6 +404,77 @@ export default function SubwayMap({
     if (!map || !resetViewTick) return
     flyVisible(map, [40.7306, -73.965], 12, { duration: 0.75 })
   }, [resetViewTick])
+
+  // Render NYC DOT Bike Lanes when Citi Bike mode is active
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = bikeLanesLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    if (!showBikeDocks) {
+      wasBikeModeRef.current = false
+      return
+    }
+
+    if (map && bikeCenter && !wasBikeModeRef.current) {
+      wasBikeModeRef.current = true
+      flyVisible(map, [bikeCenter.lat, bikeCenter.lon], 14, { duration: 0.75 })
+    }
+
+    let cancelled = false
+    const renderLanes = (fc) => {
+      if (cancelled || !bikeLanesLayerRef.current) return
+      bikeLanesLayerRef.current.clearLayers()
+      L.geoJSON(fc, {
+        style: (feature) => {
+          const cls = feature.properties?.facilitycl
+          if (cls === 'I') return { color: '#10b981', weight: 2.6, opacity: 0.88 }
+          if (cls === 'II') return { color: '#38bdf8', weight: 1.9, opacity: 0.78 }
+          return { color: '#818cf8', weight: 1.3, opacity: 0.55, dashArray: '4 4' }
+        },
+        onEachFeature: (feature, lyr) => {
+          const p = feature.properties || {}
+          const clsLabel =
+            p.facilitycl === 'I'
+              ? 'Protected / Greenway (Class I)'
+              : p.facilitycl === 'II'
+              ? 'Striped Bike Lane (Class II)'
+              : 'Shared / Signed Route'
+          const street = p.street || 'NYC Bike Route'
+          const span = p.fromstreet && p.tostreet ? `${p.fromstreet} → ${p.tostreet}` : ''
+          lyr.bindTooltip(
+            `<div class="text-xs">
+              <div class="font-bold text-emerald-300">${street}</div>
+              <div class="text-slate-200">${p.ft_facilit || clsLabel}</div>
+              ${span ? `<div class="text-slate-400 text-[11px]">${span}</div>` : ''}
+            </div>`,
+            { sticky: true, direction: 'top', opacity: 0.95 }
+          )
+        },
+      }).addTo(bikeLanesLayerRef.current)
+    }
+
+    if (bikeLanesCacheRef.current) {
+      renderLanes(bikeLanesCacheRef.current)
+      return
+    }
+
+    fetch(
+      "https://data.cityofnewyork.us/resource/mzxg-pwib.geojson?$where=status='Current'&$select=the_geom,facilitycl,street,fromstreet,tostreet,ft_facilit&$limit=6000"
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fc) => {
+        if (fc?.features?.length) {
+          bikeLanesCacheRef.current = fc
+          renderLanes(fc)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [showBikeDocks, bikeCenter])
 
   // Render Citi Bike Docks when Bikes tab is active
   useEffect(() => {
