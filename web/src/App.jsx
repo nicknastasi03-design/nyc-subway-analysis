@@ -65,6 +65,7 @@ function useElementHeight(ref) {
 
 const SIBLING_APPS = [
   { href: 'https://airport.nycsubway.app', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
+  { href: 'https://nycnow.app/night', label: 'Late Night', desc: 'Get home 10 PM to 5 AM: trains + Citi Bike', dot: 'bg-amber-400' },
   { href: 'https://crowd.nycsubway.app', label: 'Crowds', desc: 'Street fairs, parades & closures today', dot: 'bg-amber-400' },
   { href: 'https://pitstop.nycsubway.app', label: 'Pitstop', desc: 'Open bathrooms & LinkNYC Wi-Fi', dot: 'bg-sky-300' },
   { href: 'https://park.checkmyblock.me', label: 'ParkWatch', desc: 'Filming, street closures & parking rules', dot: 'bg-emerald-400' },
