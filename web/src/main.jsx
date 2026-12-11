@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'leaflet/dist/leaflet.css'
 import './index.css'
+import NycNowBar from './components/NycNowBar.jsx'
 
 // Heavy code + 9.7 MB of MTA data load after first paint, in parallel.
 const getJson = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json() })
@@ -12,10 +13,10 @@ function Root() {
   useEffect(() => {
     Promise.all([
       import('./App.jsx'),
-      getJson('/data/subwayData.json?v=21'),
-      getJson('/data/stations.json'),
-      getJson('/data/subwayLines.geojson'),
-      getJson('/data/safetyData.json?v=21'),
+      getJson(`${import.meta.env.BASE_URL}data/subwayData.json?v=21`),
+      getJson(`${import.meta.env.BASE_URL}data/stations.json`),
+      getJson(`${import.meta.env.BASE_URL}data/subwayLines.geojson`),
+      getJson(`${import.meta.env.BASE_URL}data/safetyData.json?v=21`),
     ])
       .then(([mod, subwayData, stationsData, parsedGeojson, safetyData]) =>
         setState({ App: mod.default, subwayData, stationsData, parsedGeojson, safetyData }))
@@ -44,6 +45,9 @@ function Root() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Root />
+    <NycNowBar current="subway" />
+    <div style={{ height: 'calc(100% - 2.25rem)' }}>
+      <Root />
+    </div>
   </StrictMode>,
 )

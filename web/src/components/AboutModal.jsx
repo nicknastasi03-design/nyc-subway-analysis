@@ -42,7 +42,7 @@ export default function AboutModal({ onClose }) {
         </ul>
         <p className="mt-4 text-xs text-zinc-500">
           Independent project. Not affiliated with or endorsed by the MTA. Download the{' '}
-          <a className="text-cyan-400 underline" href="/NYC_Subway_System_Breakdown_2026.xlsx" download>full Excel workbook</a>.
+          <a className="text-cyan-400 underline" href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`} download>full Excel workbook</a>.
         </p>
       </div>
     </div>

@@ -40,7 +40,7 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
           </div>
           <div className="flex items-center gap-3">
             <a
-              href="/NYC_Subway_System_Breakdown_2026.xlsx"
+              href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`}
               download="NYC_Subway_System_Breakdown_2026.xlsx"
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
             >

@@ -7,7 +7,7 @@ function liveTrainsDevPlugin() {
   return {
     name: 'live-trains-dev-api',
     configureServer(server) {
-      server.middlewares.use('/api/live-trains', async (req, res) => {
+      server.middlewares.use('/subway/api/live-trains', async (req, res) => {
         try {
           const data = await fetchLiveTrainsData()
           res.setHeader('Content-Type', 'application/json')
@@ -22,11 +22,13 @@ function liveTrainsDevPlugin() {
 }
 
 export default defineConfig({
+  // Served at nycnow.app/subway (hub proxy); vercel.json maps /subway/* back to the root files.
+  base: '/subway/',
   plugins: [react(), tailwindcss(), liveTrainsDevPlugin()],
   server: {
     port: 5173,
     proxy: {
-      '/api/mta-alerts': {
+      '/subway/api/mta-alerts': {
         target: 'https://api-endpoint.mta.info',
         changeOrigin: true,
         rewrite: () => '/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json',

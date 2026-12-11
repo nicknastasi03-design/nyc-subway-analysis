@@ -437,7 +437,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const refreshLiveAlerts = async () => {
     setAlertsLoading(true)
     try {
-      const res = await fetch('/api/mta-alerts')
+      const res = await fetch(`${import.meta.env.BASE_URL}api/mta-alerts`)
       if (!res.ok) throw new Error('Feed error')
       const data = await res.json()
       const parsed = (data.entity || [])
@@ -550,7 +550,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     let active = true
     const loadTrains = async () => {
       try {
-        const res = await fetch('/api/live-trains')
+        const res = await fetch(`${import.meta.env.BASE_URL}api/live-trains`)
         if (!res.ok) return
         const d = await res.json()
         if (active && Array.isArray(d.trains)) {
@@ -614,7 +614,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     setBikesLoading(true)
     try {
       let list = []
-      const res = await fetch('/api/citibike')
+      const res = await fetch(`${import.meta.env.BASE_URL}api/citibike`)
       if (res.ok) {
         const d = await res.json()
         if (Array.isArray(d.stations)) list = d.stations
@@ -917,7 +917,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 Full Data Table
               </button>
               <a
-                href="/NYC_Subway_System_Breakdown_2026.xlsx"
+                href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`}
                 download="NYC_Subway_System_Breakdown_2026.xlsx"
                 className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 hover:bg-zinc-800"
               >
@@ -1015,7 +1015,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
   return (
     <div
-      className={`relative w-screen h-[100dvh] bg-[#0b0d10] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
+      className={`relative w-screen h-[calc(100dvh-2.25rem)] bg-[#0b0d10] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
       style={{ '--sheet-h': `${isMobile ? sheetH : 0}px` }}
     >
       {/* FULLSCREEN INTERACTIVE MAP */}

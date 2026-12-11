@@ -3,12 +3,33 @@
     {
       "source": "/api/mta-alerts",
       "destination": "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json"
+    },
+    {
+      "source": "/subway/api/mta-alerts",
+      "destination": "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json"
+    },
+    {
+      "source": "/subway",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/subway/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/subway/:path*",
+      "destination": "/:path*"
     }
   ],
   "headers": [
     {
-      "source": "/data/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }]
+      "source": "/(subway/)?data/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
     }
   ]
 }
