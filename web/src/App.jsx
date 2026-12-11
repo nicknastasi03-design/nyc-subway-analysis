@@ -67,6 +67,7 @@ const SIBLING_APPS = [
   { href: 'https://airport.nycsubway.app', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
   { href: 'https://crowd.nycsubway.app', label: 'Crowds', desc: 'Street fairs, parades & closures today', dot: 'bg-amber-400' },
   { href: 'https://pitstop.nycsubway.app', label: 'Pitstop', desc: 'Open bathrooms & LinkNYC Wi-Fi', dot: 'bg-sky-300' },
+  { href: 'https://park.checkmyblock.me', label: 'ParkWatch', desc: 'Filming, street closures & parking rules', dot: 'bg-emerald-400' },
   { href: 'https://food.nycsubway.app', label: 'FoodSafe', desc: 'Restaurant health inspections', dot: 'bg-emerald-400' },
   { href: 'https://www.checkmyblock.me', label: 'CheckMyBlock', desc: 'NYC lease & block radar', dot: 'bg-amber-300' },
 ]
