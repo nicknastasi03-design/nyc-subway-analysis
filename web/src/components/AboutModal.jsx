@@ -17,7 +17,7 @@ export default function AboutModal({ onClose }) {
       aria-label="About NYC Subway"
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-zinc-800 bg-[#f7f7f5] p-5 text-sm text-zinc-300 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-zinc-800 bg-[var(--nn-surface)] p-5 text-sm text-zinc-300 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">

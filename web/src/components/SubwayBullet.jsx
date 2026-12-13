@@ -18,7 +18,7 @@ export default function SubwayBullet({ line, size = 'md', active = false, onClic
   const isYellow = ['N', 'Q', 'R', 'W'].includes(line)
   const label = line.startsWith('S ') ? 'S' : line === 'JZ' ? 'J/Z' : line
   const sizeCls =
-    size === 'sm' ? 'w-5 h-5 text-[10px]' :
+    size === 'sm' ? 'w-5 h-5 text-[0.625rem]' :
     size === 'lg' ? 'w-8 h-8 text-sm' :
     size === 'touch' ? "relative w-9 h-9 text-sm before:absolute before:-inset-1 before:content-['']" :
     'w-6 h-6 text-xs'

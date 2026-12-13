@@ -1,6 +1,6 @@
 // NYC Now shared top bar. Source of truth: nycnow/shared/NycNowBar.tsx.
-// Copied into each app by nycnow/shared/sync.sh. Edit here, then run the sync.
-// No client JS: the tool menu is a native <details> element.
+// This is a hand-kept JSX copy: shared/sync.sh does not update it.
+// The light/dark script is inline in index.html (source: nycnow/shared/mode.js).
 
 const HUB = "https://nycnow.app";
 // The NYC Now mark, inlined so the bar never waits on another host.
@@ -29,43 +29,55 @@ export default function NycNowBar({ current }) {
   return (
     <nav
       aria-label="NYC Now tools"
-      className="relative z-[1500] w-full border-b border-[#c4c5c3] bg-[#e9e9e7] text-[#17191a]"
+      className="relative z-[1500] w-full border-b border-[var(--nn-border)] bg-[var(--nn-bg)] text-[var(--nn-ink)]"
     >
       <div className="flex h-12 w-full items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <a
             href={`${HUB}/?ref=${current}`}
-            className="inline-flex h-11 shrink-0 items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em]"
+            className="inline-flex h-11 shrink-0 items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.02em]"
             style={{ fontFamily: "Outfit, system-ui, sans-serif" }}
           >
             <img src={MARK} width={28} height={28} alt="" className="rounded-[23%]" />
             NYC Now
           </a>
           {tool && (
-            <span className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-[#565a5c]">
+            <span className="flex min-w-0 items-center gap-2.5 text-[0.9375rem] font-medium text-[var(--nn-muted)]">
               <span aria-hidden="true">/</span>
               <span className="truncate">{tool.name}</span>
             </span>
           )}
         </div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          <button
+            type="button"
+            data-mode-toggle
+            aria-pressed={document.documentElement.dataset.mode === "dark"}
+            aria-label="Dark mode"
+            title="Light or dark"
+            className="grid h-11 w-11 cursor-pointer place-items-center rounded-full"
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9" cy="9" r="6.6" /><path d="M9 2.4a6.6 6.6 0 0 1 0 13.2Z" fill="currentColor" /></svg>
+          </button>
         <details className="group relative shrink-0">
-          <summary className="flex h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
-            All tools
+          <summary className="flex h-11 cursor-pointer list-none items-center gap-2 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
+            <span className="sm:hidden">Tools</span>
+            <span className="hidden sm:inline">All tools</span>
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-open:rotate-180">
               <path d="M2 4.2 6 8l4-3.8" />
             </svg>
           </summary>
-          <div className="absolute right-0 top-full mt-1 grid max-h-[calc(100dvh-5rem)] w-[min(27rem,calc(100vw-2rem))] grid-cols-2 gap-x-6 gap-y-4 overflow-auto rounded-2xl border border-[#c4c5c3] bg-[#f7f7f5] p-5 shadow-[0_18px_40px_-18px_rgba(23,25,26,.45)]">
+          <div className="absolute right-0 top-full mt-1 grid max-h-[calc(100dvh-5rem)] w-[min(27rem,calc(100vw-2rem))] grid-cols-2 gap-x-6 gap-y-4 overflow-auto rounded-2xl border border-[var(--nn-border)] bg-[var(--nn-surface)] p-5 shadow-[0_18px_40px_-18px_rgba(23,25,26,.45)]">
             {groups.map((g) => (
               <div key={g}>
-                <p className="text-[13px] font-semibold text-[#565a5c]">{g}</p>
+                <p className="text-[0.8125rem] font-semibold text-[var(--nn-muted)]">{g}</p>
                 <ul className="mt-1">
                   {NYCNOW_TOOLS.filter((t) => t.group === g).map((t) => (
                     <li key={t.slug}>
                       <a
                         href={`${HUB}/${t.slug}`}
                         aria-current={t.slug === current ? "page" : undefined}
-                        className="flex min-h-11 items-center gap-2 text-[15px] font-medium underline-offset-4 hover:underline sm:min-h-9"
+                        className="flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium underline-offset-4 hover:underline sm:min-h-9"
                       >
                         {t.name}
                         {t.slug === current && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#23a77c]" />}
@@ -77,6 +89,7 @@ export default function NycNowBar({ current }) {
             ))}
           </div>
         </details>
+        </div>
       </div>
     </nav>
   );

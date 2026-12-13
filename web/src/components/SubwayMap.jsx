@@ -232,7 +232,7 @@ export default function SubwayMap({
           <div class="flex flex-wrap gap-1 pt-1">
             ${st.routes.map((r) => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-100 font-bold">${r}</span>`).join('')}
           </div>
-          <div class="text-[11px] text-slate-300 pt-1">
+          <div class="text-[0.6875rem] text-slate-300 pt-1">
             ADA Accessible: <span class="${st.ada ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${st.ada ? 'Yes' : 'No'}</span>
           </div>
         </div>`
@@ -269,7 +269,7 @@ export default function SubwayMap({
 
       marker.bindTooltip(
         `<div class="text-xs font-sans">
-          <div class="font-bold" style="color:${isYellow ? '#7a5c00' : '#17191a'}">${tr.route} Train (${tr.dir === 'N' ? 'Northbound' : tr.dir === 'S' ? 'Southbound' : 'Live'})</div>
+          <div class="font-bold" style="color:${isYellow ? 'var(--nn-yellow)' : 'var(--nn-ink)'}">${tr.route} Train (${tr.dir === 'N' ? 'Northbound' : tr.dir === 'S' ? 'Southbound' : 'Live'})</div>
           <div class="text-slate-300">${tr.status === 'STOPPED' ? 'At' : 'Approaching'} ${tr.stopName}</div>
         </div>`,
         { direction: 'top', offset: [0, -6] }
@@ -298,7 +298,7 @@ export default function SubwayMap({
             isHighlighted
               ? 'w-7 h-7 text-xs scale-110 ring-4 ring-amber-400/70 border-white ' +
                 (isPolice ? 'bg-rose-500 text-white' : 'bg-amber-400 text-zinc-950')
-              : 'w-5 h-5 text-[10px] border-white ' +
+              : 'w-5 h-5 text-[0.625rem] border-white ' +
                 (isPolice ? 'bg-rose-600 text-white' : 'bg-amber-500 text-zinc-950')
           }">!</span>
         </div>
@@ -351,7 +351,7 @@ export default function SubwayMap({
 
       const iconHtml = `
         <div class="relative flex items-center justify-center w-7 h-7 -ml-3.5 -mt-3.5 cursor-pointer transition-transform hover:scale-110">
-          <span class="inline-flex items-center justify-center rounded-full w-6 h-6 text-[10px] font-bold shadow-md border ${
+          <span class="inline-flex items-center justify-center rounded-full w-6 h-6 text-[0.625rem] font-bold shadow-md border ${
             isEnabled
               ? 'bg-emerald-500 text-zinc-950 border-white'
               : isFocused
@@ -446,7 +446,7 @@ export default function SubwayMap({
             `<div class="text-xs">
               <div class="font-bold text-emerald-300">${street}</div>
               <div class="text-slate-200">${p.ft_facilit || clsLabel}</div>
-              ${span ? `<div class="text-slate-400 text-[11px]">${span}</div>` : ''}
+              ${span ? `<div class="text-slate-400 text-[0.6875rem]">${span}</div>` : ''}
             </div>`,
             { sticky: true, direction: 'top', opacity: 0.95 }
           )
@@ -495,7 +495,7 @@ export default function SubwayMap({
 
       const marker = L.circleMarker([dock.lat, dock.lon], {
         radius: isSelected ? 10 : isHigh ? 7.5 : 5.5,
-        color: isSelected ? '#17191a' : '#f7f7f5',
+        color: isSelected ? getComputedStyle(document.documentElement).getPropertyValue('--nn-ink').trim() : '#f7f7f5',
         weight: isSelected ? 2.5 : 1.5,
         fillColor: fill,
         fillOpacity: 0.95,

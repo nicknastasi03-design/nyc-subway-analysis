@@ -1,6 +1,6 @@
 import React from 'react'
 
-export default function Sparkline({ data, valueKey = 'delays', color = '#17624c', height = 64 }) {
+export default function Sparkline({ data, valueKey = 'delays', color = 'var(--nn-accent)', height = 64 }) {
   if (!data || data.length === 0) return null
   const vals = data.map((d) => d[valueKey] ?? 0)
   const min = Math.min(...vals)
@@ -22,14 +22,14 @@ export default function Sparkline({ data, valueKey = 'delays', color = '#17624c'
     <div className="w-full">
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full overflow-visible">
         <defs>
-          <linearGradient id={`grad-${valueKey}-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`grad-${valueKey}-${color.replace(/\W/g, '')}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity="0.35" />
             <stop offset="100%" stopColor={color} stopOpacity="0.0" />
           </linearGradient>
         </defs>
         <polygon
           points={areaPts}
-          fill={`url(#grad-${valueKey}-${color.replace('#', '')})`}
+          fill={`url(#grad-${valueKey}-${color.replace(/\W/g, '')})`}
         />
         <polyline
           fill="none"
@@ -40,7 +40,7 @@ export default function Sparkline({ data, valueKey = 'delays', color = '#17624c'
           points={pts.join(' ')}
         />
       </svg>
-      <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
+      <div className="flex justify-between text-[0.625rem] text-slate-400 mt-0.5">
         <span>{data[0]?.month}</span>
         <span>Peak: {max.toLocaleString()}</span>
         <span>{data[data.length - 1]?.month}</span>

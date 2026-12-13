@@ -848,8 +848,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       : `${snapPx[sheetSnap]}px`
 
   const layersMenu = (pos) => (
-            <div className={`${pos} rounded-xl bg-[#f7f7f5]/98 border border-zinc-700 shadow-2xl p-2 space-y-1 z-[1100]`}>
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            <div className={`${pos} rounded-xl bg-[var(--nn-surface)]/98 border border-zinc-700 shadow-2xl p-2 space-y-1 z-[1100]`}>
+              <div className="px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-500">
                 Extra Map Modes
               </div>
               {[
@@ -871,7 +871,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               ))}
 
               <div className="h-px bg-zinc-800 my-1" />
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              <div className="px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-500">
                 Map Layers
               </div>
               <button
@@ -882,7 +882,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <Train className="w-3.5 h-3.5 text-emerald-400" />
                   Live Trains {liveTrains.length > 0 ? `(${liveTrains.length})` : ''}
                 </span>
-                <span className="text-[10px] text-zinc-400">{showTrains ? 'On' : 'Off'}</span>
+                <span className="text-[0.625rem] text-zinc-400">{showTrains ? 'On' : 'Off'}</span>
               </button>
               <button
                 onClick={() => setShowStations(!showStations)}
@@ -892,7 +892,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <MapPin className="w-3.5 h-3.5 text-sky-400" />
                   Stations
                 </span>
-                <span className="text-[10px] text-zinc-400">{showStations ? 'On' : 'Off'}</span>
+                <span className="text-[0.625rem] text-zinc-400">{showStations ? 'On' : 'Off'}</span>
               </button>
               <button
                 onClick={() => setShowFixes(!showFixes)}
@@ -902,7 +902,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <Wrench className="w-3.5 h-3.5 text-amber-400" />
                   Fix Pins
                 </span>
-                <span className="text-[10px] text-zinc-400">{showFixes ? 'On' : 'Off'}</span>
+                <span className="text-[0.625rem] text-zinc-400">{showFixes ? 'On' : 'Off'}</span>
               </button>
 
               <div className="h-px bg-zinc-800 my-1" />
@@ -928,7 +928,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   )
   const stationFinder = (mobile) => (
         <div className={mobile ? 'relative' : 'pointer-events-auto relative shrink-0'}>
-          <div className={`flex items-center gap-1.5 bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-2.5 ${mobile ? 'h-11' : 'py-2'} shadow-xl focus-within:border-zinc-500 transition-colors`}>
+          <div className={`flex items-center gap-1.5 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-2.5 ${mobile ? 'h-11' : 'py-2'} shadow-xl focus-within:border-zinc-500 transition-colors`}>
             <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <input
               type="text"
@@ -952,7 +952,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             )}
           </div>
           {filteredStations.length > 0 && (
-            <div className={mobile ? 'mt-1.5 max-h-[40dvh] overflow-y-auto bg-[#f7f7f5] border border-zinc-700 rounded-xl' : 'absolute bottom-11 left-0 w-64 bg-[#f7f7f5] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50'}>
+            <div className={mobile ? 'mt-1.5 max-h-[40dvh] overflow-y-auto bg-[var(--nn-surface)] border border-zinc-700 rounded-xl' : 'absolute bottom-11 left-0 w-64 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50'}>
               {filteredStations.map((st) => (
                 <button
                   key={st.id}
@@ -964,7 +964,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   className={`w-full text-left px-3 ${mobile ? 'min-h-11 text-sm' : 'py-2 text-xs'} hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0`}
                 >
                   <span className="text-zinc-100 font-medium truncate">{st.name}</span>
-                  <span className="text-[10px] text-zinc-400 shrink-0">{st.routes.join(' ')}</span>
+                  <span className="text-[0.625rem] text-zinc-400 shrink-0">{st.routes.join(' ')}</span>
                 </button>
               ))}
             </div>
@@ -1015,7 +1015,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
   return (
     <div
-      className={`relative w-screen h-[calc(100dvh-49px)] bg-[#e9e9e7] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
+      className={`relative w-screen h-[calc(100dvh-3rem-1px)] bg-[var(--nn-bg)] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
       style={{ '--sheet-h': `${isMobile ? sheetH : 0}px` }}
     >
       {/* FULLSCREEN INTERACTIVE MAP */}
@@ -1059,9 +1059,9 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       {/* MOBILE TOP BAR: title row + scrollable map-mode pills */}
       {isMobile && (
         <header ref={mobileTopRef} className="fx-rise absolute top-0 left-0 right-0 z-[1001] px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] space-y-1.5 pointer-events-none">
-          <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-11 bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl pl-3 pr-1 shadow-xl">
+          <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-11 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl pl-3 pr-1 shadow-xl">
             <span className="fx-live w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-            <h1 className="ml-1.5 text-[13px] font-bold tracking-tight text-zinc-100 truncate min-w-0">NYC Subway Tracker</h1>
+            <h1 className="ml-1.5 text-[0.8125rem] font-bold tracking-tight text-zinc-100 truncate min-w-0">NYC Subway Tracker</h1>
             <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="w-9 h-11 shrink-0 inline-flex items-center justify-center text-zinc-400"><Info className="w-4 h-4" /></button>
             <button
               type="button"
@@ -1069,7 +1069,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               title="Open your NYC Commuter Passport & Level"
               className="ml-auto shrink-0 h-11 px-1 inline-flex items-center"
             >
-              <span className="h-8 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 text-[11px] font-semibold text-emerald-300 tabular-nums">
+              <span className="h-8 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 text-[0.6875rem] font-semibold text-emerald-300 tabular-nums">
                 <Award className="w-3 h-3" />
                 Lv {passportStats.current.level}
               </span>
@@ -1085,14 +1085,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 <LayoutGrid className="w-3.5 h-3.5" /> Apps <ChevronDown className={`w-3.5 h-3.5 transition ${appsMenuOpen ? 'rotate-180' : ''}`} />
               </button>
               {appsMenuOpen && (
-                <div role="menu" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-20px))] rounded-xl bg-[#f7f7f5] border border-zinc-700 shadow-2xl p-1.5 z-[1100]">
-                  <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">More NYC tools</div>
+                <div role="menu" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-20px))] rounded-xl bg-[var(--nn-surface)] border border-zinc-700 shadow-2xl p-1.5 z-[1100]">
+                  <div className="px-2.5 py-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-500">More NYC tools</div>
                   {SIBLING_APPS.map((a) => (
                     <a key={a.href} role="menuitem" href={a.href} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 min-h-12 px-2.5 py-1.5 rounded-lg hover:bg-zinc-800 active:bg-zinc-800">
                       <span className={`w-2 h-2 rounded-full shrink-0 ${a.dot}`} />
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-zinc-100">{a.label}</span>
-                        <span className="block text-[11px] text-zinc-400 truncate">{a.desc}</span>
+                        <span className="block text-[0.6875rem] text-zinc-400 truncate">{a.desc}</span>
                       </span>
                       <ArrowUpRight className="ml-auto w-3.5 h-3.5 text-zinc-500 shrink-0" />
                     </a>
@@ -1114,7 +1114,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
                   aria-pressed={activeTab !== 'bikes' && mapMode === m.id}
                   className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md ${
-                    activeTab !== 'bikes' && mapMode === m.id ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#f7f7f5]/95 text-zinc-300 border-zinc-800'
+                    activeTab !== 'bikes' && mapMode === m.id ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[var(--nn-surface)]/95 text-zinc-300 border-zinc-800'
                   }`}
                 >
                   {m.label}
@@ -1127,7 +1127,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md inline-flex items-center gap-1.5 ${
                   activeTab === 'bikes'
                     ? 'bg-sky-400 text-zinc-950 border-sky-300'
-                    : 'bg-[#f7f7f5]/95 text-sky-300 border-sky-500/40'
+                    : 'bg-[var(--nn-surface)]/95 text-sky-300 border-sky-500/40'
                 }`}
               >
                 <Bike className="w-3.5 h-3.5" />
@@ -1138,7 +1138,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 onClick={() => { setLayersMenuOpen((v) => !v); setAppsMenuOpen(false) }}
                 aria-expanded={layersMenuOpen}
                 className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md inline-flex items-center gap-1 ${
-                  ['downtime', 'otp'].includes(mapMode) || layersMenuOpen ? 'bg-zinc-800 text-zinc-100 border-zinc-600' : 'bg-[#f7f7f5]/95 text-zinc-300 border-zinc-800'
+                  ['downtime', 'otp'].includes(mapMode) || layersMenuOpen ? 'bg-zinc-800 text-zinc-100 border-zinc-600' : 'bg-[var(--nn-surface)]/95 text-zinc-300 border-zinc-800'
                 }`}
               >
                 Layers <ChevronDown className={`w-3.5 h-3.5 transition ${layersMenuOpen ? 'rotate-180' : ''}`} />
@@ -1146,7 +1146,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <button
                 onClick={() => setResetViewTick((t) => t + 1)}
                 aria-label="Recenter map on NYC"
-                className="shrink-0 h-11 w-11 rounded-full border border-zinc-800 bg-[#f7f7f5]/95 text-zinc-300 shadow-lg backdrop-blur-md inline-flex items-center justify-center"
+                className="shrink-0 h-11 w-11 rounded-full border border-zinc-800 bg-[var(--nn-surface)]/95 text-zinc-300 shadow-lg backdrop-blur-md inline-flex items-center justify-center"
               >
                 <Compass className="w-4 h-4" />
               </button>
@@ -1162,7 +1162,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       {/* TOP BAR: EDITORIAL HEADER + REAL-WORLD IMPACT */}
       {!isMobile && (
       <header className="fx-rise absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 z-[1000] pointer-events-none flex flex-wrap items-center justify-between gap-2.5">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-4 bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-4 py-2.5 shadow-xl">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-4 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-4 py-2.5 shadow-xl">
           <div className="pr-4 border-r border-zinc-800">
             <div className="flex items-center gap-2">
               <span className="fx-live w-2 h-2 rounded-full bg-rose-500" />
@@ -1173,7 +1173,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 target="_blank"
                 rel="noreferrer"
                 title="NYC Pitstop — Open Bathrooms & LinkNYC Wi-Fi"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-400/20"
+                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-sky-300 transition hover:bg-sky-400/20"
               >
                 Pitstop
               </a>
@@ -1182,7 +1182,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 target="_blank"
                 rel="noreferrer"
                 title="NYC FoodSafe — Real Restaurant Health Inspections"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-400/20"
+                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-emerald-300 transition hover:bg-emerald-400/20"
               >
                 FoodSafe
               </a>
@@ -1191,7 +1191,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 target="_blank"
                 rel="noreferrer"
                 title="NYC Airport — Fastest Way to JFK / LGA / EWR"
-                className="hidden md:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-400/20"
+                className="hidden md:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-sky-300 transition hover:bg-sky-400/20"
               >
                 Airport
               </a>
@@ -1200,7 +1200,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 target="_blank"
                 rel="noreferrer"
                 title="NYC Crowd — Street Fairs, Parades & Closures Today"
-                className="hidden md:inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-400/20"
+                className="hidden md:inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-amber-300 transition hover:bg-amber-400/20"
               >
                 Crowds
               </a>
@@ -1209,7 +1209,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 target="_blank"
                 rel="noreferrer"
                 title="Switch to CheckMyBlock — NYC Lease & Block Radar"
-                className="ml-1 inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-400/20"
+                className="ml-1 inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-amber-300 transition hover:bg-amber-400/20"
               >
                 <MapPin className="w-3 h-3" />
                 CheckMyBlock
@@ -1222,24 +1222,24 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   setDrawerOpen(true)
                 }}
                 title="Open your NYC Commuter Passport & Level"
-                className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-400/25 cursor-pointer"
+                className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-emerald-300 transition hover:bg-emerald-400/25 cursor-pointer"
               >
                 <Award className="w-3 h-3" />
                 Lv {passportStats.current.level} · {passportStats.xp} XP
               </button>
             </div>
-            <p className="hidden sm:block text-[11px] text-zinc-400 mt-0.5">MTA Data (Nov 2025 – Oct 2026) • Human &amp; Economic Impact</p>
+            <p className="hidden sm:block text-[0.6875rem] text-zinc-400 mt-0.5">MTA Data (Nov 2025 – Oct 2026) • Human &amp; Economic Impact</p>
           </div>
 
           <div className="flex items-center gap-5 text-xs tabular-nums">
             <div>
-              <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+              <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1">
                 <Users className="w-3 h-3 text-zinc-500" /> Riders Late / Day
               </div>
               <div className="font-bold text-zinc-100 text-sm">
                 ~{fmtCompact(ridersShown)}
                 {simulation.delaysSaved > 0 && (
-                  <span className="ml-1.5 text-[11px] text-emerald-400 font-semibold">
+                  <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
                     (-{fmtCompact((simulation.delaysSaved / 365) * RIDERS_PER_TRAIN)})
                   </span>
                 )}
@@ -1247,13 +1247,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             </div>
 
             <div>
-              <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+              <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1">
                 <DollarSign className="w-3 h-3 text-zinc-500" /> Lost Time Cost / Day
               </div>
               <div className="font-bold text-rose-400 text-sm">
                 ~{fmtMoney(costShown)}
                 {simulation.annualMoneySaved > 0 && (
-                  <span className="ml-1.5 text-[11px] text-emerald-400 font-semibold">
+                  <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
                     (Saves {fmtMoney(simulation.annualMoneySaved)}/yr)
                   </span>
                 )}
@@ -1261,13 +1261,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             </div>
 
             <div className="hidden sm:block">
-              <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+              <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1">
                 <Clock className="w-3 h-3 text-zinc-500" /> On-Time Rate
               </div>
               <div className="font-bold text-amber-300 text-sm">
                 {(simulation.simOtp * 100).toFixed(1)}%
                 {simulation.enabledCount > 0 && (
-                  <span className="ml-1.5 text-[11px] text-emerald-400 font-semibold">
+                  <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
                     (+{((simulation.simOtp - simulation.baseOtp) * 100).toFixed(1)}%)
                   </span>
                 )}
@@ -1277,7 +1277,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         </div>
 
         {/* Simplified Map View Controls */}
-        <div className="pointer-events-auto relative flex items-center gap-1 bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl p-1 shadow-xl">
+        <div className="pointer-events-auto relative flex items-center gap-1 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl p-1 shadow-xl">
           {[
             { id: 'delays', label: 'Delays' },
             { id: 'safety', label: 'Safety' },
@@ -1346,7 +1346,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
       {/* SIMPLE LEGEND */}
       <div className="fx-rise fx-d3 absolute bottom-[64px] left-3 z-[1000] pointer-events-none hidden md:block">
-        <div className="pointer-events-auto bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 text-[11px] text-zinc-300 space-y-1 shadow-lg">
+        <div className="pointer-events-auto bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 text-[0.6875rem] text-zinc-300 space-y-1 shadow-lg">
           {activeTab === 'bikes' ? (
             <>
               <div className="flex items-center gap-3">
@@ -1396,8 +1396,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           aria-label="Details panel"
           style={isMobile ? { height: sheetHeightCss, transition: dragH != null || !sheetHeadH ? 'none' : 'height .32s cubic-bezier(.22,1,.36,1)' } : undefined}
           className={isMobile
-            ? 'absolute left-0 right-0 bottom-0 z-[1000] bg-[#f7f7f5]/97 backdrop-blur-md border-t border-x border-zinc-800 rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,.5)] flex flex-col overflow-hidden overscroll-contain'
-            : 'fx-rise fx-d2 absolute top-32 xl:top-20 right-3 bottom-16 w-[390px] max-w-[calc(100vw-24px)] z-[1000] bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl shadow-2xl flex flex-col overflow-hidden'}
+            ? 'absolute left-0 right-0 bottom-0 z-[1000] bg-[var(--nn-surface)]/97 backdrop-blur-md border-t border-x border-zinc-800 rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,.5)] flex flex-col overflow-hidden overscroll-contain'
+            : 'fx-rise fx-d2 absolute top-32 xl:top-20 right-3 bottom-16 w-[24.375rem] max-w-[calc(100vw-24px)] z-[1000] bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl shadow-2xl flex flex-col overflow-hidden'}
         >
           <div ref={sheetHeadRef} className="shrink-0">
           {isMobile && (
@@ -1413,7 +1413,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 className="w-full touch-none select-none flex flex-col items-center gap-1 pt-2 pb-1.5 px-3 cursor-grab active:cursor-grabbing"
               >
                 <span className="h-1.5 w-11 rounded-full bg-zinc-600" />
-                <span className="w-full flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                <span className="w-full flex items-center justify-between gap-2 text-[0.6875rem] tabular-nums">
                   <span className="text-zinc-400 truncate">
                     <Users className="inline w-3 h-3 -mt-0.5 mr-1 text-zinc-500" />~{fmtCompact(ridersShown)} late/day
                     <span className="mx-1.5 text-zinc-600">·</span>
@@ -1469,7 +1469,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xs font-bold text-zinc-100">{subwayData.novel_fixes.length}-Stop Bottleneck Tour</h2>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[0.6875rem] text-zinc-400">
                     Fly around NYC &amp; test physics/math fixes
                   </p>
                 </div>
@@ -1490,7 +1490,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </button>
                   <button
                     onClick={toggleAllFixes}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 shrink-0 transition cursor-pointer ml-1"
+                    className="px-2.5 py-1 rounded-lg text-[0.6875rem] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 shrink-0 transition cursor-pointer ml-1"
                   >
                     {simulation.enabledCount === subwayData.novel_fixes.length ? 'Reset' : `Test All ${subwayData.novel_fixes.length}`}
                   </button>
@@ -1501,7 +1501,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 <div className="rounded-xl bg-zinc-950/80 border border-zinc-800 p-3.5 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
+                      <div className="text-[0.625rem] font-semibold text-zinc-400 uppercase tracking-wider">
                         {selectedFix.id} • {selectedFix.location}
                       </div>
                       <h3 className="text-sm font-bold text-zinc-100 mt-1 leading-snug">{selectedFix.title}</h3>
@@ -1511,7 +1511,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
                         activeFixes[selectedFix.id]
                           ? 'bg-emerald-500 text-zinc-950'
-                          : 'bg-zinc-100 text-zinc-950 hover:bg-white'
+                          : 'bg-zinc-100 text-zinc-950 hover:bg-zinc-200'
                       }`}
                     >
                       {activeFixes[selectedFix.id] ? 'Active ✓' : 'Try Fix'}
@@ -1519,7 +1519,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-zinc-400">Lines helped:</span>
+                    <span className="text-[0.6875rem] text-zinc-400">Lines helped:</span>
                     {selectedFix.affected_lines.map((l) => (
                       <SubwayBullet key={l} line={l} size="sm" onClick={() => handleSelectLine(l)} />
                     ))}
@@ -1534,13 +1534,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       <span className="font-semibold text-emerald-400">The New Fix: </span>
                       <span className="text-zinc-200">{selectedFix.novel_mechanism}</span>
                     </div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-[0.6875rem] text-zinc-400">
                       <span className="font-semibold text-zinc-300">Why MTA hasn't done it: </span>
                       {selectedFix.why_unimplemented}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-[11px] tabular-nums">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-[0.6875rem] tabular-nums">
                     <div>
                       <div className="text-zinc-500">Est. Cost</div>
                       <div className="font-semibold text-zinc-200">{selectedFix.est_cost_tier.split(' ')[0]}</div>
@@ -1575,10 +1575,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-bold text-zinc-400">{fx.id}</span>
+                          <span className="text-[0.625rem] font-bold text-zinc-400">{fx.id}</span>
                           <span className="text-xs font-semibold text-zinc-100 truncate">{fx.title}</span>
                         </div>
-                        <div className="text-[11px] text-zinc-400 truncate">
+                        <div className="text-[0.6875rem] text-zinc-400 truncate">
                           Lines {fx.affected_lines.join(', ')} • Cuts ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% delays
                         </div>
                       </div>
@@ -1610,7 +1610,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <SubwayBullet line={activeLineObj.line} size="lg" />
                   <div>
                     <h2 className="text-sm font-bold text-zinc-100">{activeLineObj.name}</h2>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[0.6875rem] text-zinc-400">
                       {selectedStation ? `Near ${selectedStation.name}` : 'Daily & Annual Delay Report'}
                     </p>
                   </div>
@@ -1662,16 +1662,16 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       {lineAlertsCount > 0 && (
                         <button
                           onClick={() => setActiveTab('alerts')}
-                          className="text-[10px] underline font-semibold cursor-pointer"
+                          className="text-[0.625rem] underline font-semibold cursor-pointer"
                         >
                           See {lineAlertsCount} alert{lineAlertsCount > 1 ? 's' : ''}
                         </button>
                       )}
                     </div>
-                    <p className="text-[11px] text-zinc-200 leading-relaxed">{v.advice}</p>
+                    <p className="text-[0.6875rem] text-zinc-200 leading-relaxed">{v.advice}</p>
                     {alts.length > 0 && (
                       <div className="flex items-center gap-1.5 pt-1">
-                        <span className="text-[10px] text-zinc-300">Backup lines:</span>
+                        <span className="text-[0.625rem] text-zinc-300">Backup lines:</span>
                         {alts.map((alt) => (
                           <SubwayBullet key={alt} line={alt} size="sm" onClick={() => handleSelectLine(alt)} />
                         ))}
@@ -1685,10 +1685,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               {commuteCalc && (
                 <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-700/80 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                    <div className="text-[0.6875rem] font-bold uppercase tracking-wider text-zinc-300">
                       Your Personal Commute Calculator
                     </div>
-                    <span className="text-[10px] text-zinc-400 tabular-nums">
+                    <span className="text-[0.625rem] text-zinc-400 tabular-nums">
                       {rideDaysPerWeek} days/wk
                     </span>
                   </div>
@@ -1711,7 +1711,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         <button
                           key={s.id}
                           onClick={() => setTripStakes(s.id)}
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                          className={`px-2 py-0.5 rounded text-[0.625rem] font-semibold cursor-pointer ${
                             tripStakes === s.id
                               ? 'bg-zinc-100 text-zinc-950'
                               : 'bg-zinc-800 text-zinc-400 hover:text-zinc-100'
@@ -1725,23 +1725,23 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
                   <div className="grid grid-cols-2 gap-2 tabular-nums">
                     <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
-                      <div className="text-[10px] text-zinc-400">Leave Early Buffer</div>
+                      <div className="text-[0.625rem] text-zinc-400">Leave Early Buffer</div>
                       <div className="text-base font-bold text-amber-300">+{commuteCalc.leaveEarlyMin} min</div>
-                      <div className="text-[10px] text-zinc-500">
+                      <div className="text-[0.625rem] text-zinc-500">
                         {Math.round(commuteCalc.delayProb * 100)}% chance of delay
                       </div>
                     </div>
                     <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
-                      <div className="text-[10px] text-zinc-400">Your Time Lost / Yr</div>
+                      <div className="text-[0.625rem] text-zinc-400">Your Time Lost / Yr</div>
                       <div className="text-base font-bold text-rose-400">
                         {commuteCalc.annualHoursLost.toFixed(1)} hrs
                       </div>
                       {commuteCalc.hoursSavedWithFixes > 0.2 ? (
-                        <div className="text-[10px] text-emerald-400 font-semibold">
+                        <div className="text-[0.625rem] text-emerald-400 font-semibold">
                           Save {commuteCalc.hoursSavedWithFixes.toFixed(1)} hrs w/ fixes
                         </div>
                       ) : (
-                        <div className="text-[10px] text-zinc-500">underground waiting</div>
+                        <div className="text-[0.625rem] text-zinc-500">underground waiting</div>
                       )}
                     </div>
                   </div>
@@ -1750,7 +1750,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               {/* Everyday New Yorker Impact Callout */}
               <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-1.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-400">
                   Average Day on the {activeLineObj.line} Train
                 </div>
                 <p className="text-xs text-zinc-200 leading-relaxed tabular-nums">
@@ -1763,23 +1763,23 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               <div className="grid grid-cols-2 gap-2.5 tabular-nums">
                 <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
-                  <div className="text-[11px] text-zinc-400">Delayed Trains (1 Yr)</div>
+                  <div className="text-[0.6875rem] text-zinc-400">Delayed Trains (1 Yr)</div>
                   <div className="text-lg font-bold text-zinc-100">
                     {(activeLineSim ? activeLineSim.simDelays : activeLineObj.ttm_delays).toLocaleString()}
                   </div>
                   {activeLineSim?.delaysSaved > 0 && (
-                    <div className="text-[10px] text-emerald-400 font-semibold">
+                    <div className="text-[0.625rem] text-emerald-400 font-semibold">
                       -{activeLineSim.delaysSaved.toLocaleString()} with active fixes
                     </div>
                   )}
                 </div>
 
                 <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
-                  <div className="text-[11px] text-zinc-400">Trains On Time</div>
+                  <div className="text-[0.6875rem] text-zinc-400">Trains On Time</div>
                   <div className="text-lg font-bold text-amber-300">
                     {((activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct) * 100).toFixed(1)}%
                   </div>
-                  <div className="text-[10px] text-zinc-400">
+                  <div className="text-[0.625rem] text-zinc-400">
                     {activeLineObj.ttm_major_incidents} major breakdowns
                   </div>
                 </div>
@@ -1797,7 +1797,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   const pct = activeLineObj.ttm_delays ? (item.val / activeLineObj.ttm_delays) * 100 : 0
                   return (
                     <div key={item.label} className="space-y-1">
-                      <div className="flex justify-between text-[11px] tabular-nums">
+                      <div className="flex justify-between text-[0.6875rem] tabular-nums">
                         <span className="text-zinc-300">{item.label}</span>
                         <span className="text-zinc-200 font-semibold">{pct.toFixed(0)}%</span>
                       </div>
@@ -1826,7 +1826,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     >
                       <div>
                         <div className="text-xs font-semibold text-zinc-100">{fx.title}</div>
-                        <div className="text-[11px] text-emerald-400">
+                        <div className="text-[0.6875rem] text-emerald-400">
                           Cuts ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% of delays
                         </div>
                       </div>
@@ -1845,7 +1845,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <ShieldAlert className="w-4 h-4 text-rose-400" />
                   Subway Safety &amp; Police Incidents
                 </h2>
-                <p className="text-[10px] text-zinc-400 mt-0.5">
+                <p className="text-[0.625rem] text-zinc-400 mt-0.5">
                   Official NYCT Major Felonies (data.ny.gov) + Police/Trackbed Delays
                 </p>
               </div>
@@ -1853,7 +1853,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               {safetyData && (
                 <div className="p-3 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5 tabular-nums">
                   <div className="flex items-center justify-between">
-                    <div className="text-[11px] text-zinc-400">NYCT Major Felonies (12 Mo)</div>
+                    <div className="text-[0.6875rem] text-zinc-400">NYCT Major Felonies (12 Mo)</div>
                     <div className="text-base font-bold text-rose-400">
                       {safetyData.ttm_total_felonies.toLocaleString()}
                     </div>
@@ -1865,7 +1865,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         : 0
                       return (
                         <div key={item.type} className="space-y-0.5">
-                          <div className="flex justify-between text-[11px]">
+                          <div className="flex justify-between text-[0.6875rem]">
                             <span className="text-zinc-300">{item.type}</span>
                             <span className="text-zinc-200 font-semibold">
                               {item.count.toLocaleString()} ({pct.toFixed(0)}%)
@@ -1883,7 +1883,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               {liveAlertPins.length > 0 && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-1.5">
-                  <div className="text-[11px] font-bold text-rose-300">
+                  <div className="text-[0.6875rem] font-bold text-rose-300">
                     {liveAlertPins.length} Active Incident Pin{liveAlertPins.length > 1 ? 's' : ''} on Map (click to view)
                   </div>
                   {liveAlertPins.slice(0, 4).map((p, i) => (
@@ -1897,12 +1897,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                           setActiveTab('alerts')
                         }
                       }}
-                      className="w-full text-left text-[11px] text-zinc-200 hover:text-zinc-100 flex items-center justify-between gap-2 py-0.5 cursor-pointer"
+                      className="w-full text-left text-[0.6875rem] text-zinc-200 hover:text-zinc-100 flex items-center justify-between gap-2 py-0.5 cursor-pointer"
                     >
                       <span className="truncate">
                         <span className="font-semibold text-zinc-100">{p.stationName}</span> ({p.routes.join(', ')})
                       </span>
-                      <span className="text-[10px] text-rose-300 shrink-0">View →</span>
+                      <span className="text-[0.625rem] text-rose-300 shrink-0">View →</span>
                     </button>
                   ))}
                 </div>
@@ -1912,15 +1912,15 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="p-3 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-bold text-zinc-100">Station Safety Score (/10)</div>
-                    <div className="text-[10px] text-zinc-400">
+                    <div className="text-[0.6875rem] font-bold text-zinc-100">Station Safety Score (/10)</div>
+                    <div className="text-[0.625rem] text-zinc-400">
                       Police/trackbed exposure, OTP, ADA &amp; live alerts
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setMapMode('safety')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                    className={`px-2 py-1 rounded-md text-[0.625rem] font-semibold border cursor-pointer ${
                       mapMode === 'safety'
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                         : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:border-zinc-500'
@@ -1936,9 +1936,9 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     value={safetyQuery}
                     onChange={(e) => setSafetyQuery(e.target.value)}
                     placeholder="Filter station (e.g. Bergen, Atlantic)..."
-                    className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                    className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
                   />
-                  <div className="inline-flex rounded-lg bg-zinc-900 border border-zinc-700 p-0.5 text-[10px]">
+                  <div className="inline-flex rounded-lg bg-zinc-900 border border-zinc-700 p-0.5 text-[0.625rem]">
                     <button
                       type="button"
                       onClick={() => setSafetySort('safest')}
@@ -1994,12 +1994,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                             <div className="text-xs font-semibold text-zinc-100 truncate flex items-center gap-1.5">
                               {st.name}
                               {st.hasLiveIncident && (
-                                <span className="px-1 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[9px] font-bold">
+                                <span className="px-1 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[0.5625rem] font-bold">
                                   LIVE
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
+                            <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1.5 mt-0.5">
                               <span>{st.routes.join(' ')}</span>
                               <span>•</span>
                               <span>{Math.round(st.avgOtp * 100)}% OTP</span>
@@ -2018,7 +2018,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               </div>
 
               <div className="space-y-1.5 tabular-nums">
-                <div className="text-[11px] font-semibold text-zinc-300">
+                <div className="text-[0.6875rem] font-semibold text-zinc-300">
                   Most Police &amp; Trackbed Disruptions by Line (TTM)
                 </div>
                 {[...subwayData.lines]
@@ -2038,7 +2038,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         <div className="text-xs font-bold text-rose-400">
                           {l.police_medical_delays.toLocaleString()}
                         </div>
-                        <div className="text-[10px] text-zinc-400">
+                        <div className="text-[0.625rem] text-zinc-400">
                           {l.maj_trackbed_police} major incidents
                         </div>
                       </div>
@@ -2054,12 +2054,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xs font-bold text-zinc-100">All Lines Ranked</h2>
-                  <p className="text-[10px] text-zinc-400">Est. ~450 riders/train, ~$7 lost time/trip</p>
+                  <p className="text-[0.625rem] text-zinc-400">Est. ~450 riders/train, ~$7 lost time/trip</p>
                 </div>
                 <select
                   value={dataSort}
                   onChange={(e) => setDataSort(e.target.value)}
-                  className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-zinc-200"
+                  className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-[0.6875rem] text-zinc-200"
                 >
                   <option value="ttm_delays">Sort: Most Delayed</option>
                   <option value="otp_pct">Sort: Worst On-Time %</option>
@@ -2079,18 +2079,18 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       className="p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-[10px] text-zinc-500 w-4">{idx + 1}.</span>
+                        <span className="text-[0.625rem] text-zinc-500 w-4">{idx + 1}.</span>
                         <SubwayBullet line={l.line} size="sm" />
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-zinc-100 truncate">{l.name}</div>
-                          <div className="text-[11px] text-zinc-400">
+                          <div className="text-[0.6875rem] text-zinc-400">
                             ~{fmtCompact(dailyRiders)} late/day • {fmtMoney(dailyCost)}/day
                           </div>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs font-bold text-rose-400">{l.ttm_delays.toLocaleString()}</div>
-                        <div className="text-[10px] text-amber-300">{(l.otp_pct * 100).toFixed(0)}% on time</div>
+                        <div className="text-[0.625rem] text-amber-300">{(l.otp_pct * 100).toFixed(0)}% on time</div>
                       </div>
                     </div>
                   )
@@ -2105,7 +2105,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-xs font-bold text-zinc-100">Live MTA Feed</h2>
-                  <p className="text-[10px] text-zinc-400">
+                  <p className="text-[0.625rem] text-zinc-400">
                     {liveTrains.length > 0 ? `${liveTrains.length} trains live` : 'Alerts'} • {trainsUpdated || alertsUpdated}
                   </p>
                 </div>
@@ -2121,7 +2121,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               {trainWarnings.length > 0 && (
                 <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-1">
-                  <div className="text-[11px] font-bold text-amber-300">Live Bunching Detected (click line)</div>
+                  <div className="text-[0.6875rem] font-bold text-amber-300">Live Bunching Detected (click line)</div>
                   {trainWarnings.slice(0, 4).map((w, i) => (
                     <button
                       key={i}
@@ -2130,13 +2130,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         setSelectedAlert(null)
                         handleSelectLine(w.route)
                       }}
-                      className="w-full text-left text-[11px] text-zinc-200 hover:text-zinc-100 flex items-center justify-between gap-2 py-0.5 cursor-pointer"
+                      className="w-full text-left text-[0.6875rem] text-zinc-200 hover:text-zinc-100 flex items-center justify-between gap-2 py-0.5 cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5 min-w-0">
                         <SubwayBullet line={w.route} size="sm" />
                         <span className="truncate">{w.detail}</span>
                       </span>
-                      <span className="text-[10px] text-amber-300 shrink-0">Locate →</span>
+                      <span className="text-[0.625rem] text-amber-300 shrink-0">Locate →</span>
                     </button>
                   ))}
                 </div>
@@ -2145,13 +2145,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               {selectedAlert && (
                 <div className="p-3 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2 shadow-lg">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    <span className="text-[0.625rem] font-bold uppercase tracking-wider text-amber-300">
                       Selected Alert • Highlighted on Map
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedAlert(null)}
-                      className="text-[10px] px-2 py-0.5 rounded bg-zinc-900/90 text-zinc-300 hover:text-zinc-100 border border-zinc-700 cursor-pointer"
+                      className="text-[0.625rem] px-2 py-0.5 rounded bg-zinc-900/90 text-zinc-300 hover:text-zinc-100 border border-zinc-700 cursor-pointer"
                     >
                       Clear
                     </button>
@@ -2160,7 +2160,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     {selectedAlert.routes.map((r) => (
                       <SubwayBullet key={r} line={r} size="sm" onClick={() => handleSelectLine(r)} />
                     ))}
-                    <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400 text-zinc-950">
+                    <span className="ml-auto text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-400 text-zinc-950">
                       {formatAlertEffect(selectedAlert.effect, selectedAlert.header)}
                     </span>
                   </div>
@@ -2168,7 +2168,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     {selectedAlert.header}
                   </p>
                   {selectedAlert.description && selectedAlert.description !== selectedAlert.header && (
-                    <p className="text-[11px] text-zinc-300 leading-relaxed border-t border-amber-400/20 pt-1.5">
+                    <p className="text-[0.6875rem] text-zinc-300 leading-relaxed border-t border-amber-400/20 pt-1.5">
                       {selectedAlert.description}
                     </p>
                   )}
@@ -2176,7 +2176,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     const matched = liveAlertPins.filter((p) => p.alertId === selectedAlert.id)
                     if (!matched.length) return null
                     return (
-                      <div className="text-[10px] text-amber-200 pt-1">
+                      <div className="text-[0.625rem] text-amber-200 pt-1">
                         Pinned station{matched.length > 1 ? 's' : ''}:{' '}
                         <span className="font-semibold text-zinc-100">
                           {matched.map((m) => m.stationName).join(', ')}
@@ -2217,11 +2217,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {pinCount > 0 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">
+                            <span className="text-[0.625rem] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">
                               On map
                             </span>
                           )}
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                          <span className="text-[0.625rem] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
                             {formatAlertEffect(a.effect, a.header)}
                           </span>
                         </div>
@@ -2243,7 +2243,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     <Bike className="w-4 h-4 text-emerald-400" />
                     Citi Bike E-Bike Confidence
                   </h2>
-                  <p className="text-[10px] text-zinc-400 mt-0.5">
+                  <p className="text-[0.625rem] text-zinc-400 mt-0.5">
                     Shows hidden <span className="text-zinc-200 font-medium">disabled bikes</span> count from live GBFS{bikesUpdated ? ` • ${bikesUpdated}` : ''}
                   </p>
                 </div>
@@ -2271,7 +2271,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       })
                     })
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-[0.6875rem] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 cursor-pointer"
                 >
                   Near Me (GPS)
                 </button>
@@ -2288,7 +2288,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       setBikeCenter(loc)
                       setSelectedBikeDock(null)
                     }}
-                    className={`px-2 py-1 rounded-lg text-[11px] border cursor-pointer ${
+                    className={`px-2 py-1 rounded-lg text-[0.6875rem] border cursor-pointer ${
                       bikeCenter.label === loc.label
                         ? 'bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold'
                         : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'
@@ -2305,19 +2305,19 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   value={bikeQuery}
                   onChange={(e) => setBikeQuery(e.target.value)}
                   placeholder="Search dock (e.g. Willoughby, Bergen)..."
-                  className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                  className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
                 />
                 <button
                   type="button"
                   onClick={() => setBikeSort((s) => (s === 'closest' ? 'ranked' : 'closest'))}
-                  className="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 text-zinc-200 border border-zinc-700 hover:border-zinc-500 shrink-0 cursor-pointer"
+                  className="px-2 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-zinc-900 text-zinc-200 border border-zinc-700 hover:border-zinc-500 shrink-0 cursor-pointer"
                 >
                   {bikeSort === 'closest' ? 'Sort: Closest' : 'Sort: Top Ranked'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEbikesOnly((v) => !v)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border shrink-0 cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-semibold border shrink-0 cursor-pointer ${
                     ebikesOnly
                       ? 'bg-emerald-500 text-zinc-950 border-emerald-500'
                       : 'bg-zinc-900 text-zinc-300 border-zinc-700'
@@ -2362,27 +2362,27 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-zinc-100 truncate">{dock.name}</div>
-                            <div className="text-[10px] text-zinc-400">
+                            <div className="text-[0.625rem] text-zinc-400">
                               {dock.distMeters}m (~{walkMins} min walk)
                             </div>
                           </div>
-                          <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badge.cls}`}>
+                          <span className={`shrink-0 text-[0.625rem] font-semibold px-2 py-0.5 rounded-md border ${badge.cls}`}>
                             {badge.text}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] pt-0.5">
+                        <div className="flex flex-wrap items-center gap-3 text-[0.6875rem] pt-0.5">
                           <span className="font-bold text-emerald-400">{dock.ebikes} e-bike{dock.ebikes === 1 ? '' : 's'}</span>
                           <span className="text-zinc-400">{dock.bikes} total</span>
                           <span className="text-zinc-400">{dock.docks} open docks</span>
                           <span className={dock.disabled > 0 ? 'text-rose-400 font-semibold' : 'text-zinc-500'}>
                             {dock.disabled} disabled
                           </span>
-                          <span className="ml-auto text-[10px] font-bold text-sky-300">
+                          <span className="ml-auto text-[0.625rem] font-bold text-sky-300">
                             {dock.dockRank}/10
                           </span>
                         </div>
                         {(dock.turnover > 0 || dock.ebikeSittingMins >= 10) && (
-                          <div className="text-[10px] text-zinc-400 flex flex-wrap gap-2 border-t border-zinc-800/80 pt-1">
+                          <div className="text-[0.625rem] text-zinc-400 flex flex-wrap gap-2 border-t border-zinc-800/80 pt-1">
                             {dock.turnover > 0 && (
                               <span>
                                 Observed: <strong className="text-zinc-200">{dock.taken} taken</strong> •{' '}
@@ -2410,7 +2410,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/15 via-zinc-950 to-zinc-950 border border-emerald-500/35 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                    <div className="text-[0.625rem] font-bold uppercase tracking-wider text-emerald-300">
                       NYC Rider Rank • Level {passportStats.current.level}
                     </div>
                     <div className="text-lg font-bold text-zinc-100 flex items-center gap-1.5">
@@ -2420,7 +2420,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </div>
                   <div className="text-right tabular-nums">
                     <div className="text-base font-bold text-emerald-300">{passportStats.xp} XP</div>
-                    <div className="text-[10px] text-zinc-400">
+                    <div className="text-[0.625rem] text-zinc-400">
                       {passportStats.visitedSet.size}/{stationsData.length} stations
                     </div>
                   </div>
@@ -2431,7 +2431,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     style={{ width: `${passportStats.pct}%` }}
                   />
                 </div>
-                <div className="text-[10px] text-zinc-400 flex justify-between">
+                <div className="text-[0.625rem] text-zinc-400 flex justify-between">
                   <span>Stamp stations (+25 XP) • Check lines (+10 XP)</span>
                   {passportStats.current.level < 5 && (
                     <span>Next: {passportStats.current.next} XP</span>
@@ -2443,7 +2443,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 {passportStats.badges.map((b) => (
                   <div
                     key={b.id}
-                    className={`p-2 rounded-lg border text-center text-[10px] font-semibold ${
+                    className={`p-2 rounded-lg border text-center text-[0.625rem] font-semibold ${
                       b.unlocked
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                         : 'bg-zinc-950/60 border-zinc-800 text-zinc-500'
@@ -2456,7 +2456,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               </div>
 
               <div className="space-y-2">
-                <div className="text-[11px] font-semibold text-zinc-200">
+                <div className="text-[0.6875rem] font-semibold text-zinc-200">
                   472-Station Passport (Stamp where you&apos;ve ridden)
                 </div>
                 <input
@@ -2464,7 +2464,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   value={passportQuery}
                   onChange={(e) => setPassportQuery(e.target.value)}
                   placeholder="Search station (e.g. Bergen, Grand Army, 14 St)..."
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
                 />
                 <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
                   {stationsData
@@ -2487,14 +2487,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                             className="text-left min-w-0 flex-1 cursor-pointer"
                           >
                             <div className="text-xs font-semibold text-zinc-100 truncate">{st.name}</div>
-                            <div className="text-[10px] text-zinc-400">
+                            <div className="text-[0.625rem] text-zinc-400">
                               {st.routes.join(' ')} • {st.borough || 'NYC'}
                             </div>
                           </button>
                           <button
                             type="button"
                             onClick={() => toggleStationStamp(st.id)}
-                            className={`shrink-0 px-2.5 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
+                            className={`shrink-0 px-2.5 py-1 rounded-md text-[0.625rem] font-bold border cursor-pointer ${
                               stamped
                                 ? 'bg-emerald-500 text-zinc-950 border-emerald-500'
                                 : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:border-emerald-400'
@@ -2511,7 +2511,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           )}
 
           {/* Creator Credit Footer */}
-          <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/85 px-4 py-2 flex items-center justify-between text-[11px] text-zinc-400">
+          <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/85 px-4 py-2 flex items-center justify-between text-[0.6875rem] text-zinc-400">
             <span>Built by <strong className="text-zinc-200 font-semibold">Drevic</strong> — custom web apps</span>
             <a
               href="https://drevic.com?ref=nycsubway"
@@ -2530,7 +2530,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       {!isMobile && (
         <div className={`fx-rise fx-d3 absolute bottom-3 left-3 ${drawerOpen ? 'right-[410px]' : 'right-3'} z-[1000] pointer-events-none flex flex-nowrap items-center gap-2`}>
           {stationFinder(false)}
-          <div className="pointer-events-auto no-scrollbar fade-x min-w-0 flex items-center gap-1.5 bg-[#f7f7f5]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 shadow-xl overflow-x-auto">
+          <div className="pointer-events-auto no-scrollbar fade-x min-w-0 flex items-center gap-1.5 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 shadow-xl overflow-x-auto">
             {lineButtons(false)}
           </div>
         </div>
