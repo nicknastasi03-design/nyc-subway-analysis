@@ -3,9 +3,9 @@ import L from 'leaflet'
 
 function getSeverityColor(val, min, max) {
   const ratio = Math.max(0, Math.min(1, (val - min) / (max - min || 1)))
-  if (ratio < 0.33) return '#22c55e' // green
-  if (ratio < 0.66) return '#f59e0b' // amber
-  return '#ef4444' // crimson
+  if (ratio < 0.33) return '#23a77c' // green
+  if (ratio < 0.66) return '#c98a1b' // amber
+  return '#b8352b' // red
 }
 
 const ROUTE_COLORS = {
@@ -90,12 +90,12 @@ export default function SubwayMap({
 
     // Native dark basemap (crisper than inverting light tiles) + label overlay.
     const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/'
-    L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    L.tileLayer(esri + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       attribution: '&copy; Esri, HERE, Garmin &middot; &copy; OpenStreetMap',
       maxZoom: 16,
       maxNativeZoom: 16,
     }).addTo(map)
-    L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+    L.tileLayer(esri + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 16,
       opacity: 0.8,
     }).addTo(map)
@@ -157,7 +157,7 @@ export default function SubwayMap({
         }
 
         if (matchesAlert) {
-          color = '#f59e0b'
+          color = '#c98a1b'
           weight = 6
           opacity = 0.98
         }
@@ -174,7 +174,7 @@ export default function SubwayMap({
         if (stats) {
           lyr.bindTooltip(
             `<div class="text-xs font-sans">
-              <div class="font-bold text-white">${stats.name}</div>
+              <div class="font-bold text-zinc-100">${stats.name}</div>
               <div class="text-slate-300">Delayed Trains (1 yr): <span class="text-rose-300 font-semibold">${stats.ttm_delays.toLocaleString()}</span></div>
               <div class="text-slate-300">On-Time Rate: <span class="text-amber-300 font-semibold">${(stats.otp_pct * 100).toFixed(0)}%</span></div>
               <div class="text-slate-300">Police/Medical Delays: <span class="text-sky-300 font-semibold">${stats.police_medical_delays.toLocaleString()}</span></div>
@@ -206,20 +206,20 @@ export default function SubwayMap({
       const safetyInfo = stationSafetyMap[st.id]
       const safetyScore = safetyInfo?.safetyScore
       const safetyColor =
-        safetyScore >= 8.0 ? '#10b981' : safetyScore >= 6.2 ? '#f59e0b' : '#f43f5e'
+        safetyScore >= 8.0 ? '#23a77c' : safetyScore >= 6.2 ? '#c98a1b' : '#b8352b'
       const isSafetyMode = mapMode === 'safety' && safetyInfo
 
       const marker = L.circleMarker([st.lat, st.lon], {
         radius: isSafetyMode ? (isHub ? 6 : 4.5) : isHub ? 4.5 : 2.8,
-        color: isSafetyMode ? '#090b10' : isHub ? '#f8fafc' : '#94a3b8',
+        color: isSafetyMode ? '#f7f7f5' : '#2e3132',
         weight: isHub ? 1.5 : 1,
-        fillColor: isSafetyMode ? safetyColor : isHub ? '#0ea5e9' : '#1e293b',
+        fillColor: isSafetyMode ? safetyColor : isHub ? '#23a77c' : '#f7f7f5',
         fillOpacity: isSafetyMode || selectedLine ? 0.95 : 0.72,
       })
 
       marker.bindPopup(
         `<div class="text-xs space-y-1 min-w-[190px]">
-          <div class="font-bold text-sm text-white">${st.name}</div>
+          <div class="font-bold text-sm text-zinc-100">${st.name}</div>
           <div class="text-slate-400">${st.line_name} • ${st.structure}</div>
           ${
             safetyInfo
@@ -269,7 +269,7 @@ export default function SubwayMap({
 
       marker.bindTooltip(
         `<div class="text-xs font-sans">
-          <div class="font-bold" style="color:${isYellow ? '#fde047' : '#fff'}">${tr.route} Train (${tr.dir === 'N' ? 'Northbound' : tr.dir === 'S' ? 'Southbound' : 'Live'})</div>
+          <div class="font-bold" style="color:${isYellow ? '#7a5c00' : '#17191a'}">${tr.route} Train (${tr.dir === 'N' ? 'Northbound' : tr.dir === 'S' ? 'Southbound' : 'Live'})</div>
           <div class="text-slate-300">${tr.status === 'STOPPED' ? 'At' : 'Approaching'} ${tr.stopName}</div>
         </div>`,
         { direction: 'top', offset: [0, -6] }
@@ -319,7 +319,7 @@ export default function SubwayMap({
       marker.bindPopup(
         `<div class="text-xs space-y-1 max-w-[240px]">
           <div class="font-bold ${isPolice ? 'text-rose-400' : 'text-amber-300'}">${isPolice ? 'Live Police / Track Incident' : 'Live Service Alert'}</div>
-          <div class="text-white font-semibold">${pin.stationName} (${pin.routes.join(', ')})</div>
+          <div class="text-zinc-100 font-semibold">${pin.stationName} (${pin.routes.join(', ')})</div>
           <div class="text-slate-300 leading-relaxed">${pin.header}</div>
         </div>`
       )
@@ -428,9 +428,9 @@ export default function SubwayMap({
       L.geoJSON(fc, {
         style: (feature) => {
           const cls = feature.properties?.facilitycl
-          if (cls === 'I') return { color: '#10b981', weight: 2.6, opacity: 0.88 }
-          if (cls === 'II') return { color: '#38bdf8', weight: 1.9, opacity: 0.78 }
-          return { color: '#818cf8', weight: 1.3, opacity: 0.55, dashArray: '4 4' }
+          if (cls === 'I') return { color: '#23a77c', weight: 2.6, opacity: 0.88 }
+          if (cls === 'II') return { color: '#2e7d9a', weight: 1.9, opacity: 0.78 }
+          return { color: '#6b6fb5', weight: 1.3, opacity: 0.55, dashArray: '4 4' }
         },
         onEachFeature: (feature, lyr) => {
           const p = feature.properties || {}
@@ -491,11 +491,11 @@ export default function SubwayMap({
       const isSelected = selectedBikeDock?.id === dock.id
       const isHigh = dock.renting === 1 && dock.ebikes >= 2 && dock.disabled <= 2
       const isWarn = dock.renting === 1 && dock.ebikes >= 1 && !isHigh
-      const fill = isHigh ? '#10b981' : isWarn ? '#f59e0b' : '#64748b'
+      const fill = isHigh ? '#23a77c' : isWarn ? '#c98a1b' : '#6a6e70'
 
       const marker = L.circleMarker([dock.lat, dock.lon], {
         radius: isSelected ? 10 : isHigh ? 7.5 : 5.5,
-        color: isSelected ? '#ffffff' : '#090b10',
+        color: isSelected ? '#17191a' : '#f7f7f5',
         weight: isSelected ? 2.5 : 1.5,
         fillColor: fill,
         fillOpacity: 0.95,
@@ -504,7 +504,7 @@ export default function SubwayMap({
       marker.on('click', () => onSelectBikeDock?.(dock))
       marker.bindPopup(
         `<div class="text-xs space-y-1 min-w-[200px]">
-          <div class="font-bold text-sm text-white">${dock.name}</div>
+          <div class="font-bold text-sm text-zinc-100">${dock.name}</div>
           <div class="flex items-center justify-between pt-1">
             <span class="text-slate-300">Working E-Bikes:</span>
             <span class="font-bold" style="color:${fill}">${dock.ebikes}</span>

@@ -35,7 +35,7 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
       <div className="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-white">NYC Subway Full Line Performance Breakdown</h2>
+            <h2 className="text-lg font-bold text-zinc-100">NYC Subway Full Line Performance Breakdown</h2>
             <p className="text-xs text-slate-400">Trailing 12 Months (Nov 2025 – Oct 2026) • Official MTA Open Data</p>
           </div>
           <div className="flex items-center gap-3">
@@ -49,7 +49,7 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
             </a>
             <button
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-2 rounded-lg text-slate-400 hover:text-zinc-100 hover:bg-slate-800 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>

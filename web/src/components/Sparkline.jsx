@@ -1,6 +1,6 @@
 import React from 'react'
 
-export default function Sparkline({ data, valueKey = 'delays', color = '#38bdf8', height = 64 }) {
+export default function Sparkline({ data, valueKey = 'delays', color = '#17624c', height = 64 }) {
   if (!data || data.length === 0) return null
   const vals = data.map((d) => d[valueKey] ?? 0)
   const min = Math.min(...vals)

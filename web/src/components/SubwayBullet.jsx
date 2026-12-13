@@ -30,7 +30,7 @@ export default function SubwayBullet({ line, size = 'md', active = false, onClic
       title={title || `Line ${line}`}
       style={{ backgroundColor: bg }}
       className={`inline-flex items-center justify-center rounded-full font-bold shrink-0 transition-all ${sizeCls} ${
-        isYellow ? 'text-slate-950' : 'text-white'
+        isYellow ? 'text-[#17191a]' : 'text-white'
       } ${onClick ? 'cursor-pointer hover:scale-110' : 'cursor-default'} ${
         active ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110 shadow-lg' : ''
       }`}

@@ -10,19 +10,19 @@ export default function AboutModal({ onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
+      className="fixed inset-0 z-[2000] flex items-end sm:items-center justify-center bg-[#17191a]/45 p-0 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="About NYC Subway"
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-zinc-800 bg-[#12151b] p-5 text-sm text-zinc-300 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-zinc-800 bg-[#f7f7f5] p-5 text-sm text-zinc-300 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 className="text-base font-bold text-white">About nycsubway.app</h2>
-          <button onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-white">
+          <h2 className="text-base font-bold text-zinc-100">About nycsubway.app</h2>
+          <button onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-zinc-100">
             <X className="h-5 w-5" />
           </button>
         </div>
