@@ -1,6 +1,7 @@
 // NYC Now shared top bar. Source of truth: nycnow/shared/NycNowBar.tsx.
 // This is a hand-kept JSX copy: shared/sync.sh does not update it.
-// The light/dark script is inline in index.html (source: nycnow/shared/mode.js).
+// The light/dark script is inline in index.html (source: nycnow/shared/mode.js),
+// and so is the visitor stats loader (source: STATS_SCRIPT in nycnow/shared/NycNowBar.tsx).
 
 const HUB = "https://nycnow.app";
 // The NYC Now mark, inlined so the bar never waits on another host.
@@ -87,6 +88,17 @@ export default function NycNowBar({ current }) {
                 </ul>
               </div>
             ))}
+            <div className="col-span-2 flex flex-wrap gap-x-6 border-t border-[var(--nn-border)] pt-2 text-[0.875rem] font-medium">
+              <a href={`${HUB}/privacy`} className="flex min-h-11 items-center underline-offset-4 hover:underline">
+                Privacy
+              </a>
+              <a
+                href={`mailto:info@drevic.com?subject=${encodeURIComponent(`NYC Now: problem with ${tool?.name ?? "a tool"}`)}`}
+                className="flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                Report a problem
+              </a>
+            </div>
           </div>
         </details>
         </div>
