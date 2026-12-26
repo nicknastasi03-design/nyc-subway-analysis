@@ -28,7 +28,6 @@ export const NYCNOW_TOOLS = [
 
 export default function NycNowBar({ current }) {
   const tool = NYCNOW_TOOLS.find((t) => t.slug === current);
-  const groups = [...new Set(NYCNOW_TOOLS.map((t) => t.group))];
   return (
     <nav
       aria-label="NYC Now tools"
@@ -70,27 +69,19 @@ export default function NycNowBar({ current }) {
               <path d="M2 4.2 6 8l4-3.8" />
             </svg>
           </summary>
-          <div className="absolute right-0 top-full mt-1 grid max-h-[calc(100dvh-5rem)] w-[min(27rem,calc(100vw-2rem))] grid-cols-2 gap-x-6 gap-y-4 overflow-auto rounded-2xl border border-[var(--nn-border)] bg-[var(--nn-surface)] p-5 shadow-[0_18px_40px_-18px_rgba(23,25,26,.45)]">
-            {groups.map((g) => (
-              <div key={g}>
-                <p className="text-[0.8125rem] font-semibold text-[var(--nn-muted)]">{g}</p>
-                <ul className="mt-1">
-                  {NYCNOW_TOOLS.filter((t) => t.group === g).map((t) => (
-                    <li key={t.slug}>
-                      <a
-                        href={`${HUB}/${t.slug}`}
-                        aria-current={t.slug === current ? "page" : undefined}
-                        className="flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium underline-offset-4 hover:underline sm:min-h-9"
-                      >
-                        {t.name}
-                        {t.slug === current && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#23a77c]" />}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-            <div className="col-span-2 flex flex-wrap gap-x-6 border-t border-[var(--nn-border)] pt-2 text-[0.875rem] font-medium">
+          <div className="nn-pad absolute right-0 top-full mt-1 max-h-[calc(100dvh-5rem)] w-[min(33rem,calc(100vw-2rem))] overflow-auto p-3">
+            <ul className="nn-pad-grid">
+              {NYCNOW_TOOLS.map((t) => (
+                <li key={t.slug} className="contents">
+                  <a href={`${HUB}/${t.slug}`} aria-current={t.slug === current ? "page" : undefined}>
+                    {/* Lazy, and inside a closed menu, so nothing loads until it opens */}
+                    <img src={`${HUB}/assets/caps/${t.slug}-s.webp?v=1`} width={240} height={240} alt="" loading="lazy" decoding="async" />
+                    {t.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex flex-wrap gap-x-6 border-t border-white/15 px-2 pt-1 text-[0.875rem] font-medium">
               <a href={`${HUB}/privacy`} className="flex min-h-11 items-center underline-offset-4 hover:underline">
                 Privacy
               </a>
