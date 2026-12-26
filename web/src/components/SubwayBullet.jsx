@@ -24,19 +24,19 @@ export default function SubwayBullet({ line, size = 'md', active = false, onClic
     size === 'deck' ? 'w-[2.125rem] h-[2.125rem] text-[0.9375rem]' :
     'w-6 h-6 text-xs'
 
+  // Without its own action a bullet is a label, often inside a row that is already a button
+  const Tag = onClick ? 'button' : 'span'
   return (
-    <button
-      type="button"
+    <Tag
+      type={onClick ? 'button' : undefined}
       onClick={onClick}
       title={title || `Line ${line}`}
       style={{ backgroundColor: bg }}
       className={`nn-line ${size === 'deck' || size === 'touch' ? 'is-key' : ''} ${active ? 'is-on' : ''} inline-flex items-center justify-center rounded-full font-bold shrink-0 ${sizeCls} ${
         isYellow ? 'text-[#17191a]' : 'text-white'
-      } ${onClick ? 'cursor-pointer' : 'cursor-default'} ${
-        ''
-      }`}
+      } ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       {label}
-    </button>
+    </Tag>
   )
 }

@@ -10,6 +10,7 @@ const MARK =
 
 export const NYCNOW_TOOLS = [
   { group: "Housing", slug: "rent", name: "RentCheck" },
+  { group: "Housing", slug: "fairrent", name: "Fair Rent" },
   { group: "Housing", slug: "landlord", name: "Landlord lookup" },
   { group: "Housing", slug: "farecheck", name: "FareCheck" },
   { group: "Driving", slug: "towed", name: "Towed or stolen" },
@@ -17,6 +18,7 @@ export const NYCNOW_TOOLS = [
   { group: "Driving", slug: "park", name: "ParkWatch" },
   { group: "Transit", slug: "subway", name: "Subway delays" },
   { group: "Transit", slug: "airport", name: "Airports" },
+  { group: "Transit", slug: "taxi", name: "Taxi Tracker" },
   { group: "Transit", slug: "crowd", name: "Crowds" },
   { group: "Transit", slug: "night", name: "Late Night" },
   { group: "Neighborhood", slug: "blockwatch", name: "Check My Block" },
