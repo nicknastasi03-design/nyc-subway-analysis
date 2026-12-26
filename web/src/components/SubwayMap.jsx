@@ -355,7 +355,7 @@ export default function SubwayMap({
             isEnabled
               ? 'bg-emerald-500 text-zinc-950 border-white'
               : isFocused
-              ? 'bg-white text-zinc-950 border-zinc-950 ring-2 ring-white/40'
+              ? 'nn-pin-on'
               : 'bg-zinc-900 text-zinc-100 border-zinc-400'
           }">
             ${fx.id.replace('FIX-', '')}
@@ -532,6 +532,15 @@ export default function SubwayMap({
       focusedMarker.openPopup()
     }
   }, [bikeDocks, showBikeDocks, selectedBikeDock, onSelectBikeDock])
+
+  // The screen changes size when the panel opens or the strip wraps, so the map has to be told.
+  useEffect(() => {
+    const el = mapContainerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => mapRef.current?.invalidateSize({ pan: false }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   return <div ref={mapContainerRef} className="w-full h-full z-0" />
 }

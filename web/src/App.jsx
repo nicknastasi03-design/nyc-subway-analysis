@@ -233,6 +233,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const sheetRef = useRef(null)
   const sheetHeadRef = useRef(null)
   const mobileTopRef = useRef(null)
+  const stripRef = useRef(null)
   const dragRef = useRef(null)
   const justDraggedRef = useRef(false)
   const [activeFixes, setActiveFixes] = useState({})
@@ -801,6 +802,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   }, [])
   const sheetHeadH = useElementHeight(sheetHeadRef)
   const mobileTopH = useElementHeight(mobileTopRef)
+  const stripH = useElementHeight(stripRef)
   const sheetH = useElementHeight(sheetRef)
   const sheetSnap = !drawerOpen ? 'peek' : sheetFull ? 'full' : 'half'
   const snapPx = {
@@ -928,7 +930,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   )
   const stationFinder = (mobile) => (
         <div className={mobile ? 'relative' : 'pointer-events-auto relative shrink-0'}>
-          <div className={`flex items-center gap-1.5 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-2.5 ${mobile ? 'h-11' : 'py-2'} shadow-xl focus-within:border-zinc-500 transition-colors`}>
+          <div className={`flex items-center gap-1.5 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl px-3 ${mobile ? 'h-11' : 'h-12'} nn-find focus-within:border-zinc-500 transition-colors`}>
             <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <input
               type="text"
@@ -945,14 +947,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               id="station-search"
               aria-label="Find your station"
               placeholder={mobile ? 'Find your station' : 'Find your station  /'}
-              className={mobile ? 'bg-transparent text-base text-zinc-100 placeholder-zinc-500 outline-none w-full min-w-0' : 'bg-transparent text-xs text-zinc-100 placeholder-zinc-500 outline-none w-40'}
+              className={mobile ? 'bg-transparent text-base text-zinc-100 placeholder-zinc-500 outline-none w-full min-w-0' : 'bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none w-36'}
             />
             {stationQuery && (
               <button onClick={() => setStationQuery('')} aria-label="Clear search" className={mobile ? 'w-9 h-9 -mr-1.5 text-zinc-400 text-lg leading-none' : 'text-zinc-500 hover:text-zinc-100 text-sm leading-none'}>×</button>
             )}
           </div>
           {filteredStations.length > 0 && (
-            <div className={mobile ? 'mt-1.5 max-h-[40dvh] overflow-y-auto bg-[var(--nn-surface)] border border-zinc-700 rounded-xl' : 'absolute bottom-11 left-0 w-64 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50'}>
+            <div className={mobile ? 'mt-1.5 max-h-[40dvh] overflow-y-auto bg-[var(--nn-surface)] border border-zinc-700 rounded-xl' : 'absolute bottom-14 left-0 w-64 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50'}>
               {filteredStations.map((st) => (
                 <button
                   key={st.id}
@@ -985,9 +987,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           )}
           <button
             onClick={() => setSelectedLine(null)}
-            className={`${mobile ? 'h-9 px-3' : 'px-2.5 py-1'} rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
-              !selectedLine ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'
-            }`}
+            className={`nn-k ${mobile ? 'h-10 px-3.5' : 'h-10 px-4'} shrink-0 ${!selectedLine ? 'is-on' : ''}`}
           >
             All
           </button>
@@ -995,7 +995,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             <SubwayBullet
               key={l}
               line={l}
-              size={mobile ? 'touch' : 'md'}
+              size={mobile ? 'touch' : 'deck'}
               active={selectedLine === l}
               onClick={() => handleSelectLine(selectedLine === l ? null : l)}
               title={`${l} Train (${lineStatsMap[l]?.ttm_delays.toLocaleString()} delays)`}
@@ -1015,10 +1015,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
   return (
     <div
-      className={`relative w-screen h-[calc(100dvh-3rem-1px)] bg-[var(--nn-bg)] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'drawer-open' : ''} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
-      style={{ '--sheet-h': `${isMobile ? sheetH : 0}px` }}
+      className={`relative w-screen h-[calc(100dvh-3rem-1px)] bg-[var(--nn-bg)] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'nn-console drawer-open' : 'nn-console'} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
+      style={{ '--sheet-h': `${isMobile ? sheetH : 0}px`, '--strip-h': `${stripH || 84}px` }}
     >
       {/* FULLSCREEN INTERACTIVE MAP */}
+      <div className="nn-screen">
       <SubwayMap
         geojson={parsedGeojson}
         stations={stationsData}
@@ -1029,7 +1030,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         selectedFix={selectedFix}
         selectedStation={selectedStation}
         resetViewTick={resetViewTick}
-        topInset={isMobile ? mobileTopH + 8 : 0}
+        topInset={isMobile ? mobileTopH : 0}
         bottomInset={isMobile ? sheetH : 0}
         mapMode={mapMode}
         showStations={showStations}
@@ -1055,11 +1056,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           }
         }}
       />
+      </div>
 
       {/* MOBILE TOP BAR: title row + scrollable map-mode pills */}
       {isMobile && (
-        <header ref={mobileTopRef} className="fx-rise absolute top-0 left-0 right-0 z-[1001] px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] space-y-1.5 pointer-events-none">
-          <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-11 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl pl-3 pr-1 shadow-xl">
+        <header ref={mobileTopRef} className="fx-rise absolute top-0 left-0 right-0 z-[1001] px-2.5 pb-2 pointer-events-auto bg-[var(--nn-bg)] border-b border-zinc-700">
+          <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-12 pl-1.5">
             <span className="fx-live w-2 h-2 rounded-full bg-rose-500 shrink-0" />
             <h1 className="ml-1.5 text-[0.8125rem] font-bold tracking-tight text-zinc-100 truncate min-w-0">NYC Subway Tracker</h1>
             <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="w-9 h-11 shrink-0 inline-flex items-center justify-center text-zinc-400"><Info className="w-4 h-4" /></button>
@@ -1103,7 +1105,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           </div>
 
           <div className="pointer-events-auto relative z-10">
-            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+            <div className="nn-keys no-scrollbar flex items-center overflow-x-auto">
               {[
                 { id: 'delays', label: 'Delays' },
                 { id: 'safety', label: 'Safety' },
@@ -1113,9 +1115,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   key={m.id}
                   onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
                   aria-pressed={activeTab !== 'bikes' && mapMode === m.id}
-                  className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md ${
-                    activeTab !== 'bikes' && mapMode === m.id ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[var(--nn-surface)]/95 text-zinc-300 border-zinc-800'
-                  }`}
+                  className={`nn-k grow h-11 px-3 ${activeTab !== 'bikes' && mapMode === m.id ? 'is-on' : ''}`}
                 >
                   {m.label}
                 </button>
@@ -1124,11 +1124,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 type="button"
                 onClick={openCitiBikeTab}
                 aria-pressed={activeTab === 'bikes'}
-                className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md inline-flex items-center gap-1.5 ${
-                  activeTab === 'bikes'
-                    ? 'bg-sky-400 text-zinc-950 border-sky-300'
-                    : 'bg-[var(--nn-surface)]/95 text-sky-300 border-sky-500/40'
-                }`}
+                className={`nn-k grow h-11 px-3 whitespace-nowrap ${activeTab === 'bikes' ? 'is-on' : ''}`}
               >
                 <Bike className="w-3.5 h-3.5" />
                 Citi Bike
@@ -1137,16 +1133,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 type="button"
                 onClick={() => { setLayersMenuOpen((v) => !v); setAppsMenuOpen(false) }}
                 aria-expanded={layersMenuOpen}
-                className={`shrink-0 h-11 px-3.5 rounded-full text-xs font-semibold border shadow-lg backdrop-blur-md inline-flex items-center gap-1 ${
-                  ['downtime', 'otp'].includes(mapMode) || layersMenuOpen ? 'bg-zinc-800 text-zinc-100 border-zinc-600' : 'bg-[var(--nn-surface)]/95 text-zinc-300 border-zinc-800'
-                }`}
+                className={`nn-k grow h-11 px-3 ${['downtime', 'otp'].includes(mapMode) || layersMenuOpen ? 'is-on' : ''}`}
               >
                 Layers <ChevronDown className={`w-3.5 h-3.5 transition ${layersMenuOpen ? 'rotate-180' : ''}`} />
               </button>
               <button
                 onClick={() => setResetViewTick((t) => t + 1)}
                 aria-label="Recenter map on NYC"
-                className="shrink-0 h-11 w-11 rounded-full border border-zinc-800 bg-[var(--nn-surface)]/95 text-zinc-300 shadow-lg backdrop-blur-md inline-flex items-center justify-center"
+                className="nn-k shrink-0 h-11 w-11"
               >
                 <Compass className="w-4 h-4" />
               </button>
@@ -1159,125 +1153,65 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         <div className="absolute inset-0 z-[1000]" aria-hidden="true" onClick={() => { setAppsMenuOpen(false); setLayersMenuOpen(false) }} />
       )}
 
-      {/* TOP BAR: EDITORIAL HEADER + REAL-WORLD IMPACT */}
+      {/* TOP STRIP: name, live readout, passport */}
       {!isMobile && (
-      <header className="fx-rise absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 z-[1000] pointer-events-none flex flex-wrap items-center justify-between gap-2.5">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-4 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-4 py-2.5 shadow-xl">
-          <div className="pr-4 border-r border-zinc-800">
-            <div className="flex items-center gap-2">
-              <span className="fx-live w-2 h-2 rounded-full bg-rose-500" />
-              <h1 className="text-sm font-bold tracking-tight text-zinc-100">NYC Subway Delay &amp; Cost Tracker</h1>
-              <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="text-zinc-400 hover:text-zinc-100"><Info className="w-4 h-4" /></button>
-              <a
-                href="https://pitstop.nycsubway.app"
-                target="_blank"
-                rel="noreferrer"
-                title="NYC Pitstop — Open Bathrooms & LinkNYC Wi-Fi"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-sky-300 transition hover:bg-sky-400/20"
-              >
-                Pitstop
-              </a>
-              <a
-                href="https://food.nycsubway.app"
-                target="_blank"
-                rel="noreferrer"
-                title="NYC FoodSafe — Real Restaurant Health Inspections"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-emerald-300 transition hover:bg-emerald-400/20"
-              >
-                FoodSafe
-              </a>
-              <a
-                href="https://airport.nycsubway.app"
-                target="_blank"
-                rel="noreferrer"
-                title="NYC Airport — Fastest Way to JFK / LGA / EWR"
-                className="hidden md:inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-sky-300 transition hover:bg-sky-400/20"
-              >
-                Airport
-              </a>
-              <a
-                href="https://crowd.nycsubway.app"
-                target="_blank"
-                rel="noreferrer"
-                title="NYC Crowd — Street Fairs, Parades & Closures Today"
-                className="hidden md:inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-amber-300 transition hover:bg-amber-400/20"
-              >
-                Crowds
-              </a>
-              <a
-                href="https://www.checkmyblock.me"
-                target="_blank"
-                rel="noreferrer"
-                title="Switch to CheckMyBlock — NYC Lease & Block Radar"
-                className="ml-1 inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-amber-300 transition hover:bg-amber-400/20"
-              >
-                <MapPin className="w-3 h-3" />
-                CheckMyBlock
-                <ArrowUpRight className="w-3 h-3 opacity-80" />
-              </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('passport')
-                  setDrawerOpen(true)
-                }}
-                title="Open your NYC Commuter Passport & Level"
-                className="ml-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-emerald-300 transition hover:bg-emerald-400/25 cursor-pointer"
-              >
-                <Award className="w-3 h-3" />
-                Lv {passportStats.current.level} · {passportStats.xp} XP
-              </button>
+      <header ref={stripRef} className="nn-strip">
+        <div className="flex min-w-0 items-center gap-3">
+          <img src={`${import.meta.env.BASE_URL}caps/subway.webp?v=1`} width="800" height="800" alt="" className="nn-emblem" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="nn-title">NYC Subway Delay &amp; Cost Tracker</h1>
+              <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="grid h-9 w-9 shrink-0 place-items-center text-zinc-400 hover:text-zinc-100 cursor-pointer"><Info className="w-4 h-4" /></button>
             </div>
-            <p className="hidden sm:block text-[0.6875rem] text-zinc-400 mt-0.5">MTA Data (Nov 2025 – Oct 2026) • Human &amp; Economic Impact</p>
+            <p className="nn-sub"><span>MTA data, Nov 2025 to Oct 2026.</span> <span className="nn-also">See also{' '}
+              <a href="https://pitstop.nycsubway.app" target="_blank" rel="noreferrer" title="Open bathrooms and LinkNYC Wi-Fi">Pitstop</a>{', '}
+              <a href="https://food.nycsubway.app" target="_blank" rel="noreferrer" title="Restaurant health inspections">FoodSafe</a>{', '}
+              <a href="https://airport.nycsubway.app" target="_blank" rel="noreferrer" title="Fastest way to JFK, LGA and EWR">Airport</a>{', '}
+              <a href="https://crowd.nycsubway.app" target="_blank" rel="noreferrer" title="Street fairs, parades and closures today">Crowds</a>{' and '}
+              <a href="https://www.checkmyblock.me" target="_blank" rel="noreferrer" title="Look up a block before you sign a lease">CheckMyBlock</a>.</span></p>
           </div>
-
-          <div className="flex items-center gap-5 text-xs tabular-nums">
-            <div>
-              <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1">
-                <Users className="w-3 h-3 text-zinc-500" /> Riders Late / Day
-              </div>
-              <div className="font-bold text-zinc-100 text-sm">
+        </div>
+        <dl className="nn-lcd" aria-label="Citywide impact">
+          <div><dt>Riders late a day</dt><dd>
                 ~{fmtCompact(ridersShown)}
                 {simulation.delaysSaved > 0 && (
                   <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
                     (-{fmtCompact((simulation.delaysSaved / 365) * RIDERS_PER_TRAIN)})
                   </span>
                 )}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1">
-                <DollarSign className="w-3 h-3 text-zinc-500" /> Lost Time Cost / Day
-              </div>
-              <div className="font-bold text-rose-400 text-sm">
+          </dd></div>
+          <div><dt>Lost time a day</dt><dd>
                 ~{fmtMoney(costShown)}
                 {simulation.annualMoneySaved > 0 && (
                   <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
                     (Saves {fmtMoney(simulation.annualMoneySaved)}/yr)
                   </span>
                 )}
-              </div>
-            </div>
-
-            <div className="hidden sm:block">
-              <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-zinc-500" /> On-Time Rate
-              </div>
-              <div className="font-bold text-amber-300 text-sm">
+          </dd></div>
+          <div><dt>On-time rate</dt><dd>
                 {(simulation.simOtp * 100).toFixed(1)}%
                 {simulation.enabledCount > 0 && (
                   <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
                     (+{((simulation.simOtp - simulation.baseOtp) * 100).toFixed(1)}%)
                   </span>
                 )}
-              </div>
-            </div>
-          </div>
-        </div>
+          </dd></div>
+        </dl>
+        <button
+          type="button"
+          onClick={() => { setActiveTab('passport'); setDrawerOpen(true) }}
+          title="Open your NYC Commuter Passport and level"
+          className="nn-k h-12 px-4 shrink-0"
+        >
+          <Award className="w-4 h-4" />
+          <span className="tabular-nums">Lv {passportStats.current.level}, {passportStats.xp} XP</span>
+        </button>
+      </header>
+      )}
 
-        {/* Simplified Map View Controls */}
-        <div className="pointer-events-auto relative flex items-center gap-1 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl p-1 shadow-xl">
+      {/* MAP KEYS: sit on the screen's top edge */}
+      {!isMobile && (
+        <div className="nn-keys nn-mapkeys">
           {[
             { id: 'delays', label: 'Delays' },
             { id: 'safety', label: 'Safety' },
@@ -1286,11 +1220,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             <button
               key={m.id}
               onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-                activeTab !== 'bikes' && mapMode === m.id
-                  ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70'
-              }`}
+              aria-pressed={activeTab !== 'bikes' && mapMode === m.id}
+              className={`nn-k h-10 px-3.5 ${activeTab !== 'bikes' && mapMode === m.id ? 'is-on' : ''}`}
             >
               {m.label}
             </button>
@@ -1300,33 +1231,28 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             type="button"
             onClick={openCitiBikeTab}
             aria-pressed={activeTab === 'bikes'}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
-              activeTab === 'bikes'
-                ? 'bg-sky-400 text-zinc-950 font-semibold'
-                : 'text-sky-300 hover:text-sky-200 hover:bg-sky-500/15'
-            }`}
+            className={`nn-k h-10 px-3.5 ${activeTab === 'bikes' ? 'is-on' : ''}`}
             title="Live Citi Bike E-Bike Confidence & Dock Health"
           >
             <Bike className="w-3.5 h-3.5" />
             Citi Bike
           </button>
 
-          <div className="h-4 w-px bg-zinc-800 mx-0.5" />
-
           <button
             type="button"
             onClick={() => setLayersMenuOpen((v) => !v)}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 inline-flex items-center gap-1 cursor-pointer"
+            aria-expanded={layersMenuOpen}
+            className="nn-k h-10 px-3.5"
           >
             Layers &amp; Data
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
 
-          {layersMenuOpen && layersMenu('absolute right-0 top-full mt-2 w-56')}
+          {layersMenuOpen && layersMenu('absolute left-[21rem] top-full mt-2 w-56')}
 
           <button
             onClick={() => setResetViewTick((t) => t + 1)}
-            className="px-2 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 inline-flex items-center gap-1 transition cursor-pointer"
+            className="nn-k h-10 px-3.5"
             title="Reset NYC Map View"
           >
             <Compass className="w-3.5 h-3.5" />
@@ -1335,18 +1261,18 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
           <button
             onClick={() => setDrawerOpen(!drawerOpen)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 cursor-pointer"
+            aria-label={drawerOpen ? 'Hide panel' : 'Show panel'}
+            className="nn-k h-10 px-3"
             title={drawerOpen ? 'Hide panel' : 'Show panel'}
           >
             {drawerOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
           </button>
         </div>
-      </header>
       )}
 
       {/* SIMPLE LEGEND */}
-      <div className="fx-rise fx-d3 absolute bottom-[64px] left-3 z-[1000] pointer-events-none hidden md:block">
-        <div className="pointer-events-auto bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 text-[0.6875rem] text-zinc-300 space-y-1 shadow-lg">
+      <div className="nn-legend absolute z-[1000] pointer-events-none hidden md:block">
+        <div className="pointer-events-auto rounded-lg bg-[var(--nn-surface)] px-3 py-2 text-[0.6875rem] text-zinc-300 space-y-1">
           {activeTab === 'bikes' ? (
             <>
               <div className="flex items-center gap-3">
@@ -1396,8 +1322,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           aria-label="Details panel"
           style={isMobile ? { height: sheetHeightCss, transition: dragH != null || !sheetHeadH ? 'none' : 'height .32s cubic-bezier(.22,1,.36,1)' } : undefined}
           className={isMobile
-            ? 'absolute left-0 right-0 bottom-0 z-[1000] bg-[var(--nn-surface)]/97 backdrop-blur-md border-t border-x border-zinc-800 rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_rgba(0,0,0,.5)] flex flex-col overflow-hidden overscroll-contain'
-            : 'fx-rise fx-d2 absolute top-32 xl:top-20 right-3 bottom-16 w-[24.375rem] max-w-[calc(100vw-24px)] z-[1000] bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl shadow-2xl flex flex-col overflow-hidden'}
+            ? 'absolute left-0 right-0 bottom-0 z-[1000] nn-panel bg-[var(--nn-bg)] border-t border-zinc-700 rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-12px_rgba(0,0,0,.45)] flex flex-col overflow-hidden overscroll-contain'
+            : 'nn-panel absolute z-[1000] flex flex-col overflow-hidden'}
         >
           <div ref={sheetHeadRef} className="shrink-0">
           {isMobile && (
@@ -1433,7 +1359,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               </div>
             </>
           )}
-          <div className="flex overflow-x-auto no-scrollbar border-b border-zinc-800 bg-zinc-950/60 p-1 gap-1">
+          <div className={isMobile ? 'nn-keys no-scrollbar flex overflow-x-auto mx-2.5 mb-2' : 'nn-keys nn-tabs'}>
             {[
               { id: 'alerts', label: `Live (${filteredAlerts.length})` },
               { id: 'bikes', label: 'Citi Bike', icon: Bike },
@@ -1446,15 +1372,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <button
                 key={t.id}
                 onClick={() => { setActiveTab(t.id); if (isMobile && sheetSnap === 'peek') applySnap('half') }}
-                className={`${isMobile ? 'min-h-11 px-3.5' : 'px-2.5 py-1.5'} rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer inline-flex items-center gap-1.5 ${
-                  activeTab === t.id
-                    ? t.id === 'bikes'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 font-semibold'
-                      : 'bg-zinc-800 text-zinc-100 font-semibold'
-                    : t.id === 'bikes'
-                      ? 'text-sky-300/90 hover:text-sky-200'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                }`}
+                aria-pressed={activeTab === t.id}
+                className={`nn-k ${isMobile ? 'min-h-11 px-3.5 shrink-0' : 'h-10 px-2'} ${activeTab === t.id ? 'is-on' : ''}`}
               >
                 {t.icon && <t.icon className="w-3.5 h-3.5 shrink-0" />}
                 {t.label}
@@ -1567,7 +1486,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     <div
                       key={fx.id}
                       onClick={() => setSelectedFix(fx)}
-                      className={`p-2.5 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2 ${
+                      className={`nn-row p-2.5 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2 ${
                         isSel
                           ? 'bg-zinc-800/80 border-zinc-600'
                           : 'bg-zinc-950/50 border-zinc-800/80 hover:border-zinc-700'
@@ -1724,14 +1643,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 tabular-nums">
-                    <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                    <div className="nn-row p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
                       <div className="text-[0.625rem] text-zinc-400">Leave Early Buffer</div>
                       <div className="text-base font-bold text-amber-300">+{commuteCalc.leaveEarlyMin} min</div>
                       <div className="text-[0.625rem] text-zinc-500">
                         {Math.round(commuteCalc.delayProb * 100)}% chance of delay
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                    <div className="nn-row p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
                       <div className="text-[0.625rem] text-zinc-400">Your Time Lost / Yr</div>
                       <div className="text-base font-bold text-rose-400">
                         {commuteCalc.annualHoursLost.toFixed(1)} hrs
@@ -1822,7 +1741,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     <div
                       key={fx.id}
                       onClick={() => handleSelectFix(fx)}
-                      className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
+                      className="nn-row p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
                     >
                       <div>
                         <div className="text-xs font-semibold text-zinc-100">{fx.title}</div>
@@ -1988,7 +1907,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                             setSelectedStation(st)
                             setMapMode('safety')
                           }}
-                          className="w-full text-left p-2 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-zinc-600 flex items-center justify-between gap-2 cursor-pointer"
+                          className="nn-row w-full text-left p-2 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-zinc-600 flex items-center justify-between gap-2 cursor-pointer"
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-zinc-100 truncate flex items-center gap-1.5">
@@ -2028,7 +1947,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     <div
                       key={l.line}
                       onClick={() => handleSelectLine(l.line)}
-                      className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer flex items-center justify-between gap-2"
+                      className="nn-row p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <SubwayBullet line={l.line} size="sm" />
@@ -2076,7 +1995,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     <div
                       key={l.line}
                       onClick={() => handleSelectLine(l.line)}
-                      className="p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
+                      className="nn-row p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="text-[0.625rem] text-zinc-500 w-4">{idx + 1}.</span>
@@ -2203,7 +2122,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       onClick={() =>
                         setSelectedAlert(isSelected ? null : { ...a, id: alertId })
                       }
-                      className={`w-full text-left p-3 rounded-lg border space-y-1.5 transition cursor-pointer ${
+                      className={`nn-row w-full text-left p-3 rounded-lg border space-y-1.5 transition cursor-pointer ${
                         isSelected
                           ? 'bg-amber-500/10 border-amber-400 ring-1 ring-amber-400/50'
                           : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-600'
@@ -2479,7 +2398,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       return (
                         <div
                           key={st.id}
-                          className="p-2 rounded-lg bg-zinc-950/75 border border-zinc-800 flex items-center justify-between gap-2"
+                          className="nn-row p-2 rounded-lg bg-zinc-950/75 border border-zinc-800 flex items-center justify-between gap-2"
                         >
                           <button
                             type="button"
@@ -2511,8 +2430,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           )}
 
           {/* Creator Credit Footer */}
-          <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/85 px-4 py-2 flex items-center justify-between text-[0.6875rem] text-zinc-400">
-            <span>Built by <strong className="text-zinc-200 font-semibold">Drevic</strong> — custom web apps</span>
+          <div className="shrink-0 border-t border-zinc-700 px-4 py-2 flex items-center justify-between text-[0.6875rem] text-zinc-400">
+            <span>Built by <strong className="text-zinc-200 font-semibold">Drevic</strong>. Custom web apps.</span>
             <a
               href="https://drevic.com?ref=nycsubway"
               target="_blank"
@@ -2528,9 +2447,9 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
       {/* BOTTOM STATION SEARCH + LINE SELECTOR (desktop; mobile has it in the sheet) */}
       {!isMobile && (
-        <div className={`fx-rise fx-d3 absolute bottom-3 left-3 ${drawerOpen ? 'right-[410px]' : 'right-3'} z-[1000] pointer-events-none flex flex-nowrap items-center gap-2`}>
+        <div className={`nn-deck absolute z-[1000] flex flex-nowrap items-center gap-4`}>
           {stationFinder(false)}
-          <div className="pointer-events-auto no-scrollbar fade-x min-w-0 flex items-center gap-1.5 bg-[var(--nn-surface)]/95 backdrop-blur-md border border-zinc-800 rounded-xl px-3 py-2 shadow-xl overflow-x-auto">
+          <div className="no-scrollbar min-w-0 grow flex items-center gap-[0.45rem] py-2 px-1 overflow-x-auto">
             {lineButtons(false)}
           </div>
         </div>

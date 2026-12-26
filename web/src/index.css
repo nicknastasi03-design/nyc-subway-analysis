@@ -51,11 +51,11 @@
 
 @font-face { font-family: "Outfit"; font-weight: 600; font-display: swap; src: url("./fonts/outfit-600.woff2") format("woff2"); }
 @font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; font-display: swap; src: url("./fonts/plus-jakarta-sans-var.woff2") format("woff2"); }
-:root { color-scheme: light; --nn-bg: #e9e9e7; --nn-surface: #f7f7f5; --nn-ink: #17191a; --nn-muted: #565a5c; --nn-border: #c4c5c3; --nn-hover: #dededb; --nn-accent: #17624c; --nn-yellow: #7a5c00; --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root { color-scheme: light; --nn-bg: #e9e9e7; --nn-surface: #f7f7f5; --nn-ink: #17191a; --nn-muted: #565a5c; --nn-border: #c4c5c3; --nn-hover: #dededb; --nn-accent: #17624c; --nn-yellow: #7a5c00; --nn-key: #f7f7f5; --nn-key-edge: #b9bbb8; --nn-key-on: #2e3132; --nn-key-on-ink: #f7f7f5; --nn-key-on-edge: #0d0e0f; --nn-well: #d6d7d4; --nn-lcd: #0d1412; --nn-lit: #45dca8; --nn-lit-dim: #8fb8a8; --nn-shade: rgba(23,25,26,.28); --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
 /* dark: ramps flipped back. Same switch and memory as the other tools (nycnow/shared/mode.js). */
 :root[data-mode="dark"] {
   color-scheme: dark;
-  --nn-bg: #17191a; --nn-surface: #212425; --nn-ink: #f1f1ee; --nn-muted: #a9aeaf; --nn-border: #3b4041; --nn-hover: #373c3d; --nn-accent: #45dca8; --nn-yellow: #fccc0a;
+  --nn-bg: #17191a; --nn-surface: #212425; --nn-ink: #f1f1ee; --nn-muted: #a9aeaf; --nn-border: #3b4041; --nn-hover: #373c3d; --nn-accent: #45dca8; --nn-yellow: #fccc0a; --nn-key: #373c3e; --nn-key-edge: #0d0e0f; --nn-key-on: #45dca8; --nn-key-on-ink: #0f1a16; --nn-key-on-edge: #17624c; --nn-well: #101213; --nn-lcd: #0d1412; --nn-shade: rgba(0,0,0,.6);
   --color-zinc-50: #f1f1ee;
   --color-zinc-100: #f1f1ee;
   --color-zinc-200: #e4e5e2;
@@ -194,7 +194,6 @@ button:active { transform: scale(0.97); }
 .leaflet-tooltip:before { display: none; }
 .leaflet-popup-content { margin: 12px 14px !important; font-size: 12.5px; line-height: 1.45; }
 .leaflet-interactive { cursor: pointer; }
-@media (min-width: 768px) { .leaflet-bottom.leaflet-right { margin-bottom: 58px; } .drawer-open .leaflet-bottom.leaflet-right { right: calc(24.375rem + 14px); } }
 
 /* ---- Mobile: map-first + bottom sheet ---- */
 html, body { overscroll-behavior: none; overflow-x: hidden; }
@@ -207,3 +206,80 @@ html, body { overscroll-behavior: none; overflow-x: hidden; }
 .is-mobile aside * { max-width: 100%; }
 .is-mobile aside { overflow-x: hidden; }
 @media (hover: none) { .leaflet-control-zoom { display: none; } }
+
+/* ---- The console: the map is a recessed screen, the controls are the case around it ---- */
+.nn-screen { position: absolute; inset: 0; }
+.nn-console { --panel: 25.5rem; --deck: 4.5rem; --gut: 0.875rem; }
+.nn-console .nn-screen { top: var(--strip-h); left: var(--gut); right: var(--gut); bottom: var(--deck); border-radius: 16px; overflow: hidden; isolation: isolate; transition: right .3s cubic-bezier(.22,1,.36,1); }
+.nn-console.drawer-open .nn-screen { right: calc(var(--panel) + var(--gut)); }
+.nn-console .nn-screen::after { content: ""; position: absolute; inset: 0; z-index: 900; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--nn-border), inset 0 3px 8px var(--nn-shade); }
+
+.nn-strip { position: absolute; top: 0; left: 0; right: 0; z-index: 1000; display: flex; align-items: center; gap: 1.25rem; padding: .5rem var(--gut) .625rem; }
+.nn-strip > :first-child { flex: 1 1 0; }
+.nn-emblem { width: 5.25rem; height: 5.25rem; margin: -.625rem -.25rem -.375rem -.375rem; flex: none; }
+.nn-title { font-size: 1.375rem; line-height: 1.1; letter-spacing: -.03em; color: var(--nn-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nn-sub { font-size: .8125rem; color: var(--nn-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nn-sub a { color: var(--nn-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--nn-border); text-underline-offset: 3px; }
+.nn-sub a:hover { text-decoration-color: currentColor; }
+@media (max-width: 1239px) { .nn-also { display: none; } }
+@media (max-width: 1023px) { .nn-strip { flex-wrap: wrap; } .nn-strip > :first-child { flex-basis: 100%; } .nn-lcd { flex: 1; } .nn-console { --panel: 21rem; } }
+
+/* the display: same glass as the keyboard on the homepage */
+.nn-lcd { display: flex; margin: 0; padding: .5rem 1.125rem; gap: 1.75rem; border-radius: 12px; background: var(--nn-lcd); color: var(--nn-lit); box-shadow: inset 0 2px 5px rgba(0,0,0,.7), 0 0 0 1px var(--nn-border); }
+.nn-lcd dt { font-size: .75rem; font-weight: 500; color: var(--nn-lit-dim); white-space: nowrap; }
+.nn-lcd dd { margin: 0; font: 600 1.5rem/1.15 "Outfit", system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nn-lcd dd span { color: #fff !important; }
+
+/* keys: one well, separate caps, and the pressed one stays down */
+.nn-keys { display: flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--nn-well); box-shadow: inset 0 1px 3px var(--nn-shade); }
+.nn-k { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: 10px; font-size: .84375rem; font-weight: 600; white-space: nowrap; cursor: pointer; color: var(--nn-ink); background: var(--nn-key); box-shadow: inset 0 -3px 0 var(--nn-key-edge); transition: transform .08s, box-shadow .08s, background-color .15s; }
+.nn-k:hover { background: color-mix(in srgb, var(--nn-key) 90%, var(--nn-ink)); }
+.nn-k:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--nn-key-edge); }
+.nn-k.is-on { background: var(--nn-key-on); color: var(--nn-key-on-ink); box-shadow: inset 0 -1px 0 var(--nn-key-on-edge); }
+.nn-k:focus-visible { outline-offset: -3px; border-radius: 10px; }
+.nn-mapkeys { position: absolute; z-index: 1000; top: calc(var(--strip-h) + .75rem); left: calc(var(--gut) + .75rem); box-shadow: inset 0 1px 3px var(--nn-shade), 0 10px 22px -14px rgba(0,0,0,.6); }
+.nn-legend { left: calc(var(--gut) + .75rem); bottom: calc(var(--deck) + .75rem); }
+.nn-legend > div { box-shadow: 0 0 0 1px var(--nn-border); }
+
+/* the side panel: part of the case, not a card on top of it */
+.nn-console .nn-panel { top: var(--strip-h); right: 0; bottom: 0; width: var(--panel); padding: 0 var(--gut) 0 0; }
+.nn-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 .25rem var(--gut); }
+.nn-tabs .nn-k:first-child { grid-column: span 2; }
+/* cards inside the panel become ruled sections */
+.nn-panel div[class*="rounded-xl"][class*="border"]:not([class*="amber"]):not([class*="absolute"]):not(:has(> input)) { background: none; border-width: 1px 0 0; border-color: var(--nn-border); border-radius: 0; padding-inline: 0; }
+.nn-panel [class*="rounded-xl"][class*="amber"] { background: color-mix(in srgb, var(--color-amber-400) 13%, transparent); border: 0; box-shadow: none; border-radius: 12px; }
+.nn-panel > div[class*="overflow-y-auto"] { scrollbar-gutter: stable; }
+.nn-panel h2 { font-size: 1.125rem; letter-spacing: -.02em; }
+.nn-panel .text-\[0\.5625rem\], .nn-panel .text-\[0\.625rem\] { font-size: .75rem; }
+.nn-panel .text-\[0\.6875rem\], .nn-legend .text-\[0\.6875rem\] { font-size: .8125rem; line-height: 1.45; }
+
+/* the lines: round keys along the front edge */
+.nn-deck { left: var(--gut); right: var(--gut); bottom: 0; height: var(--deck); }
+.drawer-open .nn-deck { right: calc(var(--panel) + var(--gut)); }
+.nn-line { transition: transform .08s, box-shadow .12s; font-family: "Outfit", system-ui, sans-serif; }
+.nn-line.is-key { position: relative; background-image: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,0) 45%); box-shadow: inset 0 -2px 0 rgba(0,0,0,.26), 0 3px 0 color-mix(in srgb, var(--nn-ink) 55%, var(--nn-bg)), 0 6px 7px -3px var(--nn-shade); }
+.nn-line.is-key:hover { transform: translateY(-2px); }
+.nn-line.is-key:active, .nn-line.is-key.is-on { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 0 0 2px var(--nn-bg), 0 0 0 4.5px var(--nn-ink); }
+.nn-line:not(.is-key).is-on { box-shadow: 0 0 0 2px var(--nn-bg), 0 0 0 4px var(--nn-ink); }
+[data-mode="dark"] .nn-line.is-key { box-shadow: inset 0 -2px 0 rgba(0,0,0,.3), 0 3px 0 #050606, 0 6px 7px -3px #000; }
+[data-mode="dark"] .nn-line.is-key.is-on, [data-mode="dark"] .nn-line.is-key:active { box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 0 0 2px var(--nn-bg), 0 0 0 4.5px var(--nn-ink); }
+.is-mobile .nn-find { box-shadow: none; }
+@media (min-width: 1700px) { .nn-console { --panel: 29rem; } }
+@media (prefers-reduced-motion: reduce) { .nn-console .nn-screen, .nn-k, .nn-line { transition: none; } }
+
+.nn-panel .nn-row { border-width: 1px 0 0; border-color: var(--nn-border); border-radius: 0; padding: .8rem .375rem; }
+.nn-panel .nn-row:not([class*="bg-zinc-800"]) { background: none; }
+.nn-panel .nn-row[class*="cursor-pointer"]:hover { background: color-mix(in srgb, var(--nn-ink) 6%, transparent); }
+.nn-panel .space-y-2 > .nn-row, .nn-panel .space-y-1\.5 > .nn-row { margin-block: 0; }
+.nn-pin-on { background: var(--nn-key-on); color: var(--nn-key-on-ink); border-color: var(--nn-bg); outline: 2px solid var(--nn-key-on); }
+/* All 21 line keys stay in view with the panel open on a laptop */
+@media (min-width: 1200px) and (max-width: 1699px) {
+  .drawer-open .nn-deck { gap: .75rem; }
+  .drawer-open .nn-deck .nn-find { padding-inline: .625rem; }
+  .drawer-open .nn-deck .nn-find input { width: 7.25rem; }
+  .drawer-open .nn-deck > :last-child { gap: clamp(.2rem, calc((100vw - 1200px) * .02 + .1rem), .45rem); }
+  .drawer-open .nn-deck .nn-line { width: clamp(1.5rem, calc((100vw - 34rem) / 29.5), 2.125rem); height: clamp(1.5rem, calc((100vw - 34rem) / 29.5), 2.125rem); font-size: .875rem; }
+  .drawer-open .nn-deck .nn-k { padding-inline: .75rem; }
+}
+.nn-panel .uppercase, .nn-mapkeys .uppercase { text-transform: none; letter-spacing: 0; }
+.nn-panel .nn-row .font-mono, .nn-panel .nn-row > div > div > span:first-child { white-space: nowrap; }

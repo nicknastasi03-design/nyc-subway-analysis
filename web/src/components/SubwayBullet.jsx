@@ -21,6 +21,7 @@ export default function SubwayBullet({ line, size = 'md', active = false, onClic
     size === 'sm' ? 'w-5 h-5 text-[0.625rem]' :
     size === 'lg' ? 'w-8 h-8 text-sm' :
     size === 'touch' ? "relative w-9 h-9 text-sm before:absolute before:-inset-1 before:content-['']" :
+    size === 'deck' ? 'w-[2.125rem] h-[2.125rem] text-[0.9375rem]' :
     'w-6 h-6 text-xs'
 
   return (
@@ -29,10 +30,10 @@ export default function SubwayBullet({ line, size = 'md', active = false, onClic
       onClick={onClick}
       title={title || `Line ${line}`}
       style={{ backgroundColor: bg }}
-      className={`inline-flex items-center justify-center rounded-full font-bold shrink-0 transition-all ${sizeCls} ${
+      className={`nn-line ${size === 'deck' || size === 'touch' ? 'is-key' : ''} ${active ? 'is-on' : ''} inline-flex items-center justify-center rounded-full font-bold shrink-0 ${sizeCls} ${
         isYellow ? 'text-[#17191a]' : 'text-white'
-      } ${onClick ? 'cursor-pointer hover:scale-110' : 'cursor-default'} ${
-        active ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110 shadow-lg' : ''
+      } ${onClick ? 'cursor-pointer' : 'cursor-default'} ${
+        ''
       }`}
     >
       {label}
