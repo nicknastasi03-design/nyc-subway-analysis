@@ -276,7 +276,7 @@ html, body { overscroll-behavior: none; overflow-x: hidden; }
 @media (min-width: 1200px) and (max-width: 1699px) {
   .drawer-open .nn-deck { gap: .75rem; }
   .drawer-open .nn-deck .nn-find { padding-inline: .625rem; }
-  .drawer-open .nn-deck .nn-find input { width: 7.25rem; }
+  .drawer-open .nn-deck .nn-find input { width: 7.75rem; font-size: .8125rem; }
   .drawer-open .nn-deck > :last-child { gap: clamp(.2rem, calc((100vw - 1200px) * .02 + .1rem), .45rem); }
   .drawer-open .nn-deck .nn-line { width: clamp(1.5rem, calc((100vw - 34rem) / 29.5), 2.125rem); height: clamp(1.5rem, calc((100vw - 34rem) / 29.5), 2.125rem); font-size: .875rem; }
   .drawer-open .nn-deck .nn-k { padding-inline: .75rem; }
