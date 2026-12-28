@@ -4,18 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#e9e9e7" />
-    <title>NYC Subway Delays Map: Which Lines Are Worst? | nycsubway.app</title>
-    <meta name="description" content="Interactive map of NYC subway delays by line, built on official MTA data. See on-time rates, what delays cost riders, live alerts, and simulate 10 engineering fixes." />
+    <title>NYC Subway App: Live Train Map &amp; Delays Today</title>
+    <meta name="description" content="Free NYC subway app in your browser. See live trains, today's MTA delays and alerts, and how reliable each subway line is. No download or sign-up." />
     <link rel="canonical" href="https://nycsubway.app/" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="NYC Subway Delay &amp; Cost Tracker" />
+    <meta property="og:site_name" content="nycsubway.app" />
     <meta property="og:url" content="https://nycsubway.app/" />
-    <meta property="og:title" content="NYC Subway Delays Map: Which Lines Are Worst?" />
-    <meta property="og:description" content="Official MTA data, mapped. Line-by-line delays, on-time rates, live alerts and what delays cost NYC riders." />
+    <meta property="og:title" content="NYC Subway App: Live Train Map &amp; Delays Today" />
+    <meta property="og:description" content="See live trains, today's MTA delays and alerts, and how reliable each subway line is. Free, no download." />
     <meta property="og:image" content="https://nycsubway.app/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="NYC Subway Delays Map: Which Lines Are Worst?" />
-    <meta name="twitter:description" content="Official MTA data, mapped. Line-by-line delays, on-time rates, live alerts and what delays cost NYC riders." />
+    <meta name="twitter:title" content="NYC Subway App: Live Train Map &amp; Delays Today" />
+    <meta name="twitter:description" content="See live trains, today's MTA delays and alerts, and how reliable each subway line is. Free, no download." />
     <meta name="twitter:image" content="https://nycsubway.app/og.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/data/subwayData.json?v=21" as="fetch" crossorigin="anonymous" />
@@ -25,10 +25,12 @@
   </head>
   <body class="bg-[var(--nn-bg)] text-slate-100 antialiased">
     <div id="root">
-      <div class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-zinc-400">
-        <h1 class="text-xl font-bold text-zinc-100">NYC subway delays by line</h1>
-        <p class="max-w-md text-sm">A live map of New York City subway delays, on-time rates and service alerts for every line, plus Citi Bike docks, built on official MTA data.</p>
-        <p class="text-sm"><a class="underline" href="https://nycsubway.app/lines">See the worst subway lines, ranked</a></p>
+      <!-- Shown until the app loads. The questions come from src/faq.json, which the app shows too. -->
+      <div class="mx-auto h-full max-w-2xl overflow-y-auto px-6 py-10 text-zinc-300">
+        <h1 class="text-2xl font-bold text-zinc-100">NYC Subway: live map and delays</h1>
+        <p class="mt-2 text-sm">A live map of New York City subway trains, delays, on-time rates and service alerts for every line, plus Citi Bike docks, built on official MTA data.</p>
+        <p class="mt-2 text-sm"><a class="underline" href="https://nycsubway.app/lines">See the worst subway lines, ranked</a></p>
+        <!--faq-->
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>

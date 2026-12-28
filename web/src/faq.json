@@ -1,0 +1,7 @@
+[
+  ["Is there a free NYC subway app without a download?", "Yes. This NYC subway app runs in your browser on a phone or computer, with no sign-up. It shows trains on a live map, current MTA alerts and how reliable each line is."],
+  ["Are there subway delays today?", "The Live MTA Feed lists the delays, planned work and service changes the MTA is reporting now, by line. Tap an alert to see it on the map."],
+  ["Is the subway running right now?", "The New York City subway runs 24 hours a day, but not every line runs all night. Check the live feed for suspended service. For trips between 10 PM and 5 AM, use Late Night on NYC Now."],
+  ["Which subway line has the worst delays?", "Color the map by delays or on-time rate to compare lines, or open the full ranking of subway lines at nycsubway.app/lines."],
+  ["Is this the official MTA app?", "No. nycsubway.app is an independent project by Drevic and is not affiliated with the MTA. The alerts, train positions and delay records come from MTA data. It doesn't sell fares or plan trips, so use the MTA's own app for those."]
+]
