@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#e9e9e7" />
-    <title>NYC Subway App: Live Train Map &amp; Delays Today</title>
+    <title>NYC Subway App: Live Map &amp; Delays Today | nycsubway.app</title>
     <meta name="description" content="Free NYC subway app in your browser. See live trains, today's MTA delays and alerts, and how reliable each subway line is. No download or sign-up." />
     <link rel="canonical" href="https://nycsubway.app/" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="nycsubway.app" />
+    <meta property="og:site_name" content="NYC Subway App" />
     <meta property="og:url" content="https://nycsubway.app/" />
     <meta property="og:title" content="NYC Subway App: Live Train Map &amp; Delays Today" />
     <meta property="og:description" content="See live trains, today's MTA delays and alerts, and how reliable each subway line is. Free, no download." />
@@ -19,7 +19,7 @@
     <meta name="twitter:image" content="https://nycsubway.app/og.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/data/subwayData.json?v=21" as="fetch" crossorigin="anonymous" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"NYC Subway Delay & Cost Tracker","url":"https://nycsubway.app/","applicationCategory":"UtilitiesApplication","description":"Interactive map of NYC subway delays built on official MTA open data.","isAccessibleForFree":true}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://nycsubway.app/#site","name":"NYC Subway App","alternateName":["nycsubway.app","NYC Subway"],"url":"https://nycsubway.app/","publisher":{"@type":"Organization","@id":"https://drevic.com/#studio","name":"Drevic","url":"https://drevic.com/"}},{"@type":"WebApplication","@id":"https://nycsubway.app/#app","name":"NYC Subway App","alternateName":"nycsubway.app","url":"https://nycsubway.app/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (runs in a web browser)","description":"Live map of NYC subway trains, delays and alerts, built on MTA data.","disambiguatingDescription":"Independent website at nycsubway.app. Not the official MTA app.","isAccessibleForFree":true,"isPartOf":{"@id":"https://nycsubway.app/#site"}}]}</script>
     <script>(function(){var d=document.documentElement,k="nn-mode";function g(){try{return localStorage.getItem(k)}catch(e){return null}}function a(m){var on=m==="dark";if(on)d.setAttribute("data-mode","dark");else d.removeAttribute("data-mode");var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",on?"#17191a":"#e9e9e7");var b=document.querySelector("[data-mode-toggle]");if(b)b.setAttribute("aria-pressed",String(on))}a(g());document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("[data-mode-toggle]");if(!b)return;var m=d.getAttribute("data-mode")==="dark"?"light":"dark";try{localStorage.setItem(k,m)}catch(x){}a(m)});window.addEventListener("storage",function(e){if(e.key===k)a(e.newValue)});document.addEventListener("DOMContentLoaded",function(){a(g())})})();</script>
     <script>if(location.hostname==="nycnow.app"){var s=document.createElement("script");s.async=true;s.src="/nn.js";document.head.appendChild(s)}</script>
   </head>
@@ -27,10 +27,11 @@
     <div id="root">
       <!-- Shown until the app loads. The questions come from src/faq.json, which the app shows too. -->
       <div class="mx-auto h-full max-w-2xl overflow-y-auto px-6 py-10 text-zinc-300">
-        <h1 class="text-2xl font-bold text-zinc-100">NYC Subway: live map and delays</h1>
+        <h1 class="text-2xl font-bold text-zinc-100">NYC Subway App: live map and delays</h1>
         <p class="mt-2 text-sm">A live map of New York City subway trains, delays, on-time rates and service alerts for every line, plus Citi Bike docks, built on official MTA data.</p>
         <p class="mt-2 text-sm"><a class="underline" href="https://nycsubway.app/lines">See the worst subway lines, ranked</a></p>
         <!--faq-->
+        <p class="mt-6 text-sm">nycsubway.app is part of <a class="underline" href="https://nycnow.app/">NYC Now, a set of free New York City tools</a>.</p>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>

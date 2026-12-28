@@ -1064,7 +1064,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         <header ref={mobileTopRef} className="fx-rise absolute top-0 left-0 right-0 z-[1001] px-2.5 pb-2 pointer-events-auto bg-[var(--nn-bg)] border-b border-zinc-700">
           <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-12 pl-1.5">
             <span className="fx-live w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-            <h1 className="ml-1.5 text-[0.8125rem] font-bold tracking-tight text-zinc-100 truncate min-w-0">NYC Subway Tracker</h1>
+            <h1 className="ml-1.5 text-[0.8125rem] font-bold tracking-tight text-zinc-100 truncate min-w-0">NYC Subway App</h1>
             <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="w-9 h-11 shrink-0 inline-flex items-center justify-center text-zinc-400"><Info className="w-4 h-4" /></button>
             <button
               type="button"
@@ -1161,7 +1161,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           <img src={`${import.meta.env.BASE_URL}caps/subway.webp?v=1`} width="800" height="800" alt="" className="nn-emblem" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h1 className="nn-title">NYC Subway: live map and delays</h1>
+              <h1 className="nn-title">NYC Subway App: live map and delays</h1>
               <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="grid h-9 w-9 shrink-0 place-items-center text-zinc-400 hover:text-zinc-100 cursor-pointer"><Info className="w-4 h-4" /></button>
             </div>
             <p className="nn-sub"><span>MTA data, Nov 2025 to Oct 2026.</span> <a href="https://nycsubway.app/lines">Lines ranked</a>. <span className="nn-also">See also{' '}
@@ -2161,6 +2161,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </details>
                 ))}
                 <a className="inline-flex min-h-11 items-center text-xs text-zinc-300 underline" href="https://nycsubway.app/lines">Subway lines ranked by on-time rate</a>
+                <p className="text-xs text-zinc-300 leading-relaxed">nycsubway.app is part of <a className="underline" href="https://nycnow.app/">NYC Now, a set of free New York City tools</a>.</p>
               </section>
             </div>
           )}
