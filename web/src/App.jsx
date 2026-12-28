@@ -66,6 +66,7 @@ function useElementHeight(ref) {
 const SIBLING_APPS = [
   { href: 'https://nycnow.app/airport', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
   { href: 'https://nycnow.app/night', label: 'Late Night', desc: 'Get home 10 PM to 5 AM: trains + Citi Bike', dot: 'bg-amber-400' },
+  { href: 'https://nycnow.app/bikes', label: 'Bike Finder', desc: 'Which bike dock to walk to', dot: 'bg-emerald-400' },
   { href: 'https://nycnow.app/crowd', label: 'Crowds', desc: 'Street fairs, parades & closures today', dot: 'bg-amber-400' },
   { href: 'https://nycnow.app/pitstop', label: 'Pitstop', desc: 'Open bathrooms & LinkNYC Wi-Fi', dot: 'bg-sky-300' },
   { href: 'https://nycnow.app/park', label: 'ParkWatch', desc: 'Filming, street closures & parking rules', dot: 'bg-emerald-400' },
@@ -248,19 +249,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const [bikeDocks, setBikeDocks] = useState([])
   const [bikesLoading, setBikesLoading] = useState(false)
   const [bikesUpdated, setBikesUpdated] = useState('')
-  const [bikeCenter, setBikeCenter] = useState({ label: 'LIU Brooklyn', lat: 40.6908, lon: -73.9806 })
-  const [bikeQuery, setBikeQuery] = useState('')
-  const [ebikesOnly, setEbikesOnly] = useState(true)
-  const [bikeSort, setBikeSort] = useState('closest') // 'closest' | 'ranked'
+  const [bikesFailed, setBikesFailed] = useState(false)
+  const [bikeSpot, setBikeSpot] = useState(null) // the visitor's own position, when they ask for it
+  const [bikeSpotMsg, setBikeSpotMsg] = useState('')
   const [selectedBikeDock, setSelectedBikeDock] = useState(null)
-  const [bikeHistory, setBikeHistory] = useState(() => {
-    try {
-      const saved = localStorage.getItem('nyc_citibike_history_v1')
-      return saved ? JSON.parse(saved) : {}
-    } catch {
-      return {}
-    }
-  })
   const [passportQuery, setPassportQuery] = useState('')
   const [passport, setPassport] = useState(() => {
     try {
@@ -615,8 +607,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     setBikesLoading(true)
     try {
       let list = []
-      const res = await fetch(`${import.meta.env.BASE_URL}api/citibike`)
-      if (res.ok) {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/citibike`).catch(() => null)
+      if (res?.ok && res.headers.get('content-type')?.includes('json')) {
         const d = await res.json()
         if (Array.isArray(d.stations)) list = d.stations
       }
@@ -629,7 +621,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           const [infoJson, statusJson] = await Promise.all([infoRes.json(), statusRes.json()])
           const statusMap = new Map()
           for (const s of statusJson?.data?.stations || []) statusMap.set(s.station_id, s)
-          list = (infoJson?.data?.stations || []).map((info) => {
+          list = (infoJson?.data?.stations || []).filter((info) => statusMap.get(info.station_id)?.is_installed).map((info) => {
             const st = statusMap.get(info.station_id) || {}
             return {
               id: info.station_id,
@@ -651,48 +643,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       if (list.length) {
         setBikeDocks(list)
         setBikesUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
-        setBikeHistory((prev) => {
-          const now = Date.now()
-          const cutoff = now - 24 * 3600 * 1000
-          const next = { ...prev }
-          for (const d of list) {
-            const h = next[d.id] || {
-              taken: 0,
-              returned: 0,
-              lastBikes: d.bikes,
-              lastEbikes: d.ebikes,
-              ebikeSince: d.ebikes > 0 ? now : null,
-              firstSeen: now,
-              lastSeen: now,
-            }
-            if (h.lastSeen < cutoff) {
-              h.taken = 0
-              h.returned = 0
-              h.firstSeen = now
-            }
-            const delta = d.bikes - h.lastBikes
-            if (delta < 0) h.taken += Math.abs(delta)
-            else if (delta > 0) h.returned += delta
-            if (d.ebikes === 0) {
-              h.ebikeSince = null
-            } else if (d.ebikes !== h.lastEbikes || !h.ebikeSince) {
-              h.ebikeSince = now
-            }
-            h.lastBikes = d.bikes
-            h.lastEbikes = d.ebikes
-            h.lastSeen = now
-            next[d.id] = h
-          }
-          try {
-            localStorage.setItem('nyc_citibike_history_v1', JSON.stringify(next))
-          } catch {
-            /* ignore storage quota */
-          }
-          return next
-        })
+        setBikesFailed(false)
+      } else {
+        setBikesFailed(true)
       }
     } catch {
-      /* ignore transient fetch failure */
+      setBikesFailed(true)
     } finally {
       setBikesLoading(false)
     }
@@ -705,41 +661,40 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     return () => clearInterval(timer)
   }, [activeTab, bikeDocks.length, loadCitiBike])
 
+  // Bikes near one station (or near you). Choosing between docks is Bike Finder's job, at nycnow.app/bikes.
+  const bikeStation = selectedStation || myCommute?.station || null
+  const bikeSpotLat = bikeSpot?.lat ?? bikeStation?.lat
+  const bikeSpotLon = bikeSpot?.lon ?? bikeStation?.lon
+  const bikeCenter = useMemo(
+    () => (bikeSpotLat == null ? null : { lat: bikeSpotLat, lon: bikeSpotLon }),
+    [bikeSpotLat, bikeSpotLon]
+  )
+  const bikePlace = bikeSpot ? 'you' : bikeStation?.name || ''
+  useEffect(() => { setBikeSpot(null); setSelectedBikeDock(null) }, [selectedStation])
+  // Older versions kept a log of dock counts in this browser. Nothing uses it now.
+  useEffect(() => { try { localStorage.removeItem('nyc_citibike_history_v1') } catch { /* storage is off */ } }, [])
+  const locateBikes = () => {
+    if (!navigator.geolocation) { setBikeSpotMsg("Location isn't available here."); return }
+    setBikeSpotMsg('Finding you')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setBikeSpotMsg(''); setSelectedBikeDock(null); setBikeSpot({ lat: pos.coords.latitude, lon: pos.coords.longitude }) },
+      () => setBikeSpotMsg("Couldn't get your location. Search for a station instead."),
+      { timeout: 10000, maximumAge: 60000 }
+    )
+  }
+  const bikeFinderUrl = bikeCenter && !bikeSpot
+    ? `https://nycnow.app/bikes#at=${bikeCenter.lat.toFixed(5)},${bikeCenter.lon.toFixed(5)},${encodeURIComponent(bikePlace.slice(0, 60))}`
+    : 'https://nycnow.app/bikes'
+
   const nearbyBikeDocks = useMemo(() => {
-    if (!bikeDocks.length) return []
-    const lat0 = bikeCenter.lat
-    const lon0 = bikeCenter.lon
-    const cosLat = Math.cos((lat0 * Math.PI) / 180)
-    const q = bikeQuery.trim().toLowerCase()
-    const now = Date.now()
+    if (!bikeCenter) return []
+    const cosLat = Math.cos((bikeCenter.lat * Math.PI) / 180)
     return bikeDocks
-      .map((d) => {
-        const distMeters = Math.round(
-          Math.hypot((d.lat - lat0) * 111320, (d.lon - lon0) * 111320 * cosLat)
-        )
-        const h = bikeHistory[d.id]
-        const taken = h?.taken || 0
-        const returned = h?.returned || 0
-        const turnover = taken + returned
-        const ebikeSittingMins =
-          h?.ebikeSince && d.ebikes > 0 ? Math.max(0, Math.round((now - h.ebikeSince) / 60000)) : 0
-        const stalePenalty = d.ebikes === 1 && ebikeSittingMins >= 45 && turnover >= 2 ? 2.5 : 0
-        const rankRaw =
-          (d.renting === 1 ? 5.0 : 1.0) +
-          Math.min(3.0, d.ebikes * 1.1) +
-          Math.min(2.0, turnover * 0.25) -
-          Math.min(2.5, d.disabled * 0.4) -
-          stalePenalty
-        const dockRank = Number(Math.max(1.0, Math.min(10.0, rankRaw)).toFixed(1))
-        return { ...d, distMeters, taken, returned, turnover, ebikeSittingMins, dockRank }
-      })
-      .filter((d) => (q ? d.name.toLowerCase().includes(q) : d.distMeters <= 1600))
-      .filter((d) => (!ebikesOnly ? true : d.ebikes > 0 && d.renting === 1))
-      .sort((a, b) =>
-        bikeSort === 'ranked' ? b.dockRank - a.dockRank || a.distMeters - b.distMeters : a.distMeters - b.distMeters
-      )
-      .slice(0, 35)
-  }, [bikeDocks, bikeCenter, bikeQuery, ebikesOnly, bikeSort, bikeHistory])
+      .map((d) => ({ ...d, distMeters: Math.round(Math.hypot((d.lat - bikeCenter.lat) * 111320, (d.lon - bikeCenter.lon) * 111320 * cosLat)) }))
+      .filter((d) => d.distMeters <= 1200)
+      .sort((a, b) => a.distMeters - b.distMeters)
+      .slice(0, 6)
+  }, [bikeDocks, bikeCenter])
 
   const { stationSafetyList, stationSafetyMap } = useMemo(() => {
     const activeIncidentStationIds = new Set(
@@ -941,7 +896,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 if (e.key === 'Enter' && filteredStations[0]) {
                   const st = filteredStations[0]
                   setSelectedStation(st); setStationQuery('')
-                  if (st.routes[0]) handleSelectLine(st.routes[0])
+                  if (st.routes[0] && activeTab !== 'bikes') handleSelectLine(st.routes[0])
                 }
               }}
               id="station-search"
@@ -961,7 +916,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   onClick={() => {
                     setSelectedStation(st)
                     setStationQuery('')
-                    if (st.routes[0]) handleSelectLine(st.routes[0])
+                    if (st.routes[0] && activeTab !== 'bikes') handleSelectLine(st.routes[0])
                   }}
                   className={`w-full text-left px-3 ${mobile ? 'min-h-11 text-sm' : 'py-2 text-xs'} hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0`}
                 >
@@ -1232,7 +1187,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             onClick={openCitiBikeTab}
             aria-pressed={activeTab === 'bikes'}
             className={`nn-k h-10 px-3.5 ${activeTab === 'bikes' ? 'is-on' : ''}`}
-            title="Live Citi Bike E-Bike Confidence & Dock Health"
+            title="Citi Bike docks near a station"
           >
             <Bike className="w-3.5 h-3.5" />
             Citi Bike
@@ -1287,7 +1242,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 </span>
               </div>
               <div className="text-zinc-400">
-                Green pins = 2+ working e-bikes · Amber = 1 e-bike · Tap any lane or dock
+                Green has 2 or more e-bikes. Tap a lane or dock for details.
               </div>
             </>
           ) : (
@@ -2153,173 +2108,56 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             </div>
           )}
 
-          {/* TAB 6: LIVE CITI BIKE & E-BIKE CONFIDENCE */}
+          {/* TAB 6: BIKES NEAR THIS STATION */}
           {activeTab === 'bikes' && (
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
-                    <Bike className="w-4 h-4 text-emerald-400" />
-                    Citi Bike E-Bike Confidence
-                  </h2>
-                  <p className="text-[0.625rem] text-zinc-400 mt-0.5">
-                    Shows hidden <span className="text-zinc-200 font-medium">disabled bikes</span> count from live GBFS{bikesUpdated ? ` • ${bikesUpdated}` : ''}
+                  <h2 className="text-base font-semibold text-zinc-100">{bikePlace ? `Bikes near ${bikePlace}` : 'Bikes near a station'}</h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {bikesFailed ? (bikeDocks.length ? `The bike feed isn't answering. Counts are from ${bikesUpdated}.` : "The bike feed isn't answering.") : bikesUpdated ? `Closest docks, checked at ${bikesUpdated}` : 'Loading live counts'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={loadCitiBike}
-                  disabled={bikesLoading}
-                  className="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${bikesLoading ? 'animate-spin' : ''}`} />
-                  Refresh
+                <button type="button" onClick={loadCitiBike} disabled={bikesLoading} className="nn-k h-10 px-3 shrink-0" aria-label="Refresh dock counts">
+                  <RefreshCw className={`w-3.5 h-3.5 ${bikesLoading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!navigator.geolocation) return
-                    navigator.geolocation.getCurrentPosition((pos) => {
-                      setBikeCenter({
-                        label: 'My Location',
-                        lat: pos.coords.latitude,
-                        lon: pos.coords.longitude,
-                      })
-                    })
-                  }}
-                  className="px-2.5 py-1 rounded-lg text-[0.6875rem] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 cursor-pointer"
-                >
-                  Near Me (GPS)
-                </button>
-                {[
-                  { label: 'LIU Brooklyn', lat: 40.6908, lon: -73.9806 },
-                  { label: 'Prospect Hts', lat: 40.6775, lon: -73.9685 },
-                  { label: 'Barclays', lat: 40.6836, lon: -73.9776 },
-                  { label: 'Union Sq', lat: 40.7359, lon: -73.9911 },
-                ].map((loc) => (
-                  <button
-                    key={loc.label}
-                    type="button"
-                    onClick={() => {
-                      setBikeCenter(loc)
-                      setSelectedBikeDock(null)
-                    }}
-                    className={`px-2 py-1 rounded-lg text-[0.6875rem] border cursor-pointer ${
-                      bikeCenter.label === loc.label
-                        ? 'bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold'
-                        : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'
-                    }`}
-                  >
-                    {loc.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={bikeQuery}
-                  onChange={(e) => setBikeQuery(e.target.value)}
-                  placeholder="Search dock (e.g. Willoughby, Bergen)..."
-                  className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setBikeSort((s) => (s === 'closest' ? 'ranked' : 'closest'))}
-                  className="px-2 py-1.5 rounded-lg text-[0.6875rem] font-medium bg-zinc-900 text-zinc-200 border border-zinc-700 hover:border-zinc-500 shrink-0 cursor-pointer"
-                >
-                  {bikeSort === 'closest' ? 'Sort: Closest' : 'Sort: Top Ranked'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEbikesOnly((v) => !v)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-semibold border shrink-0 cursor-pointer ${
-                    ebikesOnly
-                      ? 'bg-emerald-500 text-zinc-950 border-emerald-500'
-                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
-                  }`}
-                >
-                  {ebikesOnly ? 'E-Bikes Only' : 'All Docks'}
-                </button>
-              </div>
-
-              {bikesLoading && bikeDocks.length === 0 ? (
-                <div className="text-xs text-zinc-400 py-8 text-center">
-                  Loading live Citi Bike docks...
-                </div>
+              {!bikeCenter ? (
+                <p className="text-sm text-zinc-300">Pick a station with Find your station, or use your location.</p>
               ) : nearbyBikeDocks.length === 0 ? (
-                <div className="text-xs text-zinc-400 py-8 text-center">
-                  No matching docks with e-bikes nearby. Try &ldquo;All Docks&rdquo; or another area.
-                </div>
+                <p className="text-sm text-zinc-300">{bikeDocks.length ? 'No docks within a 15 minute walk.' : bikesFailed ? 'Try again in a minute.' : 'Loading docks.'}</p>
               ) : (
-                <div className="space-y-2 tabular-nums">
-                  {nearbyBikeDocks.map((dock) => {
-                    const isHigh = dock.renting === 1 && dock.ebikes >= 2 && dock.disabled <= 2
-                    const isWarn = dock.renting === 1 && dock.ebikes >= 1 && !isHigh
-                    const isSelected = selectedBikeDock?.id === dock.id
-                    const walkMins = Math.max(1, Math.round(dock.distMeters / 80))
-                    const badge = isHigh
-                      ? { text: 'High Confidence', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' }
-                      : isWarn
-                      ? { text: 'Check Dock', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40' }
-                      : { text: dock.renting === 0 ? 'Offline' : '0 E-Bikes', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' }
-
-                    return (
+                <ul className="tabular-nums border-b border-zinc-700">
+                  {nearbyBikeDocks.map((dock) => (
+                    <li key={dock.id}>
                       <button
-                        key={dock.id}
                         type="button"
                         onClick={() => setSelectedBikeDock(dock)}
-                        className={`w-full text-left p-3 rounded-xl border space-y-1.5 transition cursor-pointer ${
-                          isSelected
-                            ? 'bg-emerald-500/10 border-emerald-400 ring-1 ring-emerald-400/50'
-                            : 'bg-zinc-950/75 border-zinc-800 hover:border-zinc-600'
-                        }`}
+                        aria-pressed={selectedBikeDock?.id === dock.id}
+                        className={`w-full text-left py-3 px-2 border-t border-zinc-700 cursor-pointer ${selectedBikeDock?.id === dock.id ? 'bg-emerald-500/10' : 'hover:bg-zinc-800'}`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-zinc-100 truncate">{dock.name}</div>
-                            <div className="text-[0.625rem] text-zinc-400">
-                              {dock.distMeters}m (~{walkMins} min walk)
-                            </div>
-                          </div>
-                          <span className={`shrink-0 text-[0.625rem] font-semibold px-2 py-0.5 rounded-md border ${badge.cls}`}>
-                            {badge.text}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 text-[0.6875rem] pt-0.5">
-                          <span className="font-bold text-emerald-400">{dock.ebikes} e-bike{dock.ebikes === 1 ? '' : 's'}</span>
-                          <span className="text-zinc-400">{dock.bikes} total</span>
-                          <span className="text-zinc-400">{dock.docks} open docks</span>
-                          <span className={dock.disabled > 0 ? 'text-rose-400 font-semibold' : 'text-zinc-500'}>
-                            {dock.disabled} disabled
-                          </span>
-                          <span className="ml-auto text-[0.625rem] font-bold text-sky-300">
-                            {dock.dockRank}/10
-                          </span>
-                        </div>
-                        {(dock.turnover > 0 || dock.ebikeSittingMins >= 10) && (
-                          <div className="text-[0.625rem] text-zinc-400 flex flex-wrap gap-2 border-t border-zinc-800/80 pt-1">
-                            {dock.turnover > 0 && (
-                              <span>
-                                Observed: <strong className="text-zinc-200">{dock.taken} taken</strong> •{' '}
-                                <strong className="text-zinc-200">{dock.returned} returned</strong>
-                              </span>
-                            )}
-                            {dock.ebikeSittingMins >= 10 && dock.ebikes > 0 && (
-                              <span className={dock.ebikes === 1 && dock.ebikeSittingMins >= 45 ? 'text-amber-300 font-semibold' : ''}>
-                                • E-bike sitting ~{dock.ebikeSittingMins}m
-                              </span>
-                            )}
-                          </div>
-                        )}
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="text-sm font-semibold text-zinc-100">{dock.name}</span>
+                          <span className="text-xs text-zinc-400 shrink-0">{Math.max(1, Math.round(dock.distMeters / 64))} min walk</span>
+                        </span>
+                        <span className="block text-xs text-zinc-300 mt-1">
+                          {dock.renting ? `${dock.ebikes} e-bike${dock.ebikes === 1 ? '' : 's'}, ${Math.max(0, dock.bikes - dock.ebikes)} classic` : 'Not renting right now'}
+                          {dock.returning ? `, ${dock.docks} open dock${dock.docks === 1 ? '' : 's'}` : ', not taking returns'}
+                          {dock.disabled ? `, ${dock.disabled} broken` : ''}
+                        </span>
                       </button>
-                    )
-                  })}
-                </div>
+                    </li>
+                  ))}
+                </ul>
               )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a href={bikeFinderUrl} className="nn-k is-on h-11 px-4 inline-flex items-center gap-2"><Bike className="w-4 h-4" /> Open Bike Finder</a>
+                <button type="button" onClick={locateBikes} className="nn-k h-11 px-4">Use my location</button>
+                <span role="status" className="text-xs text-zinc-300">{bikeSpotMsg}</span>
+              </div>
+              <p className="text-xs text-zinc-400">Bike Finder picks the best dock to walk to, with a backup, and plans both ends of a trip. Not an official Citi Bike product.</p>
             </div>
           )}
 

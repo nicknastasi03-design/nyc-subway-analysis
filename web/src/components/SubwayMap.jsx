@@ -416,9 +416,9 @@ export default function SubwayMap({
       return
     }
 
-    if (map && bikeCenter && !wasBikeModeRef.current) {
-      wasBikeModeRef.current = true
-      flyVisible(map, [bikeCenter.lat, bikeCenter.lon], 14, { duration: 0.75 })
+    if (map && bikeCenter && wasBikeModeRef.current !== bikeCenter) {
+      wasBikeModeRef.current = bikeCenter
+      flyVisible(map, [bikeCenter.lat, bikeCenter.lon], 15, { duration: 0.75 })
     }
 
     let cancelled = false

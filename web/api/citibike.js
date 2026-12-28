@@ -19,7 +19,8 @@ export default async function handler(req, res) {
       statusMap.set(s.station_id, s)
     }
 
-    const stations = infoList.map((info) => {
+    // docks that are listed but not set up on the street are left out
+    const stations = infoList.filter((info) => statusMap.get(info.station_id)?.is_installed).map((info) => {
       const st = statusMap.get(info.station_id) || {}
       return {
         id: info.station_id,
