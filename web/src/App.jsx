@@ -461,7 +461,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         .filter((a) => a.header || a.routes.length)
         .slice(0, 60)
       setLiveAlerts(parsed)
-      setAlertsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+      setAlertsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
     } catch {
       setAlertsUpdated('Cached')
     } finally {
@@ -557,7 +557,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         if (active && Array.isArray(d.trains)) {
           setLiveTrains(d.trains)
           setTrainWarnings(d.warnings || [])
-          setTrainsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+          setTrainsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
         }
       } catch {
         // ignore transient network errors
@@ -650,7 +650,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       }
       if (list.length) {
         setBikeDocks(list)
-        setBikesUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        setBikesUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
         setBikeHistory((prev) => {
           const now = Date.now()
           const cutoff = now - 24 * 3600 * 1000

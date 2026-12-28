@@ -9,6 +9,11 @@ const MARK =
   "data:image/webp;base64,UklGRn4EAABXRUJQVlA4IHIEAABwGQCdASpgAGAAPk0cjUQioaGYCq9UKATEsoBortLW5jeVd5laXa51vt6fXG96NOll6Z9FH/jbxWUOAQYyPsEufMBvIhbdijX4qakeGcZ+xRxYT0zuDgm8LcmIIUnkWDQofIRxIUtA0fpXwFROSll5n5u24a7YXtCuo6VY65abzIulSrphYRNIFK356iY8wHk3bR7PwACLaf9Pl6aKYjBqR6Cy9pO4JtzB3GVJyPFvN371Ky9Vn5ekhvRfJ/uTnzXSXZAIkrXU0grKpjWxEsPbYUefgAD+/3x/fC9Mvk9VDLe3s00gGRKQ8a2fm93eXgxIltBrWZ6K5h+0vh9m0VuuTckkZvuulFBPb/exS+MlBGuHR/+j//qP4BOK8Pwx8eVb95A8WZv/CpfwTnPWVWhr39+NLSBKyHsJ2wBJUb7P4Im7+gsRTjRWBMZnGBOeJH2p4fjOjHiMI9DMDKvkEMcWqx/BKVOFtkVYcBdpCQo8EkBeIp/FzxfkPTJcQj2YPQRDUjFyFdp2q3QMpj4VxUzdMseK0i8Sw0RGAaEEE2lOSEiuAmPlnMPTJx03RLc2MVK4AuKpYuDO9x7/0KP9GGtHE//A1WcvHdzsDzxoORl93HjRbNwjv3qNKvtvnZiBfqnwBSlFSU6qNkWNoA2ee3UhdsRBKktXiL68FSp2G2lvjRzw33BeKIuHMGsdcfzxWT2c1/osbT1nWgdcj90/BhgenN/uvqx0h019aC2zZFnPKZGMBvnqQGTCeZvexHrh4fZ77Vj6P1ak2te1PALc+UKo20w1aGLasBadH1LJMf/SOX4jS6J2satP/bAaiaff6XNs/TWjMOuhKlrUD6XA9JRhrYjRFJYK6vqVax+sC+/rC/B2Drr5ZH3/xKDFXl/62wYi9t3XfY+9sVV9ah06bcSpY/No1Pbvk15ylbGS86PtIli9ifufv32uQaA0X34Sj2cClK+IIE5DeOFGjExqX2QaNlE2oh4bjISREaHL5FmMSGUFg0yixOsXxlyg2L0ub+vWgdaI+f/m5L1/6/6no1KQo6PZND7HM8MTTgKztdVFBs7d0RkP4IKlMSVi7vj4+02Sxll0Z54pRcy5BahKRLFvmZ46yvwqVcHg3tDqzb0Wn32Eh2AQve8f46xf/oqyoRP2ZGNqNUbmngXZUp//QRC/SvHT7abYYhTmwxkH3NinOp9mlXBkNa7dAclDG7TyTErtSMea1INagXOOxDiGHWkCjszBjra9UEmruqSgWfzrNPjYxGwTb0+cW5pxiAAa/MvUlGAj2a0ERte2D+E5wX6R5CNBTZ2baxftiIGujcP3G7fcK+C/QFqK1vN3koWxiqlGlWqt7EZ/mq9KA9IMljbl+MCqG3vv8TFN00lerB7/hoXPjNowX8cOMLVwv8IbdaB/sRQ2HI2MF1tCWMIjtcmZMKNrYe1sKg4MB2cYcZfsuwO8wxezS+bSt0s5EbFt2fAl4A4wqmBQ+UPtr4zQJSPiYyHVxnhx9sOLv/yWIMAEAAAA";
 
 export const NYCNOW_TOOLS = [
+  { group: "Every day", slug: "weather", name: "What to Wear" },
+  { group: "Every day", slug: "today", name: "Today in NYC" },
+  { group: "Every day", slug: "trash", name: "Trash Day" },
+  { group: "Every day", slug: "eat", name: "Where to Eat" },
+  { group: "Every day", slug: "cheapeats", name: "Cheap Eats" },
   { group: "Housing", slug: "rent", name: "RentCheck" },
   { group: "Housing", slug: "fairrent", name: "Fair Rent" },
   { group: "Housing", slug: "landlord", name: "Landlord lookup" },
