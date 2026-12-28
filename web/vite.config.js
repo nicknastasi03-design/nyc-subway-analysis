@@ -24,6 +24,8 @@ function liveTrainsDevPlugin() {
 export default defineConfig({
   // Served at nycnow.app/subway (hub proxy); vercel.json maps /subway/* back to the root files.
   base: '/subway/',
+  // The app, plus the plain ranking page at /lines that search engines can read.
+  build: { rollupOptions: { input: ['index.html', 'lines/index.html'] } },
   plugins: [react(), tailwindcss(), liveTrainsDevPlugin()],
   server: {
     port: 5173,

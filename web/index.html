@@ -24,7 +24,13 @@
     <script>if(location.hostname==="nycnow.app"){var s=document.createElement("script");s.async=true;s.src="/nn.js";document.head.appendChild(s)}</script>
   </head>
   <body class="bg-[var(--nn-bg)] text-slate-100 antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-zinc-400">
+        <h1 class="text-xl font-bold text-zinc-100">NYC subway delays by line</h1>
+        <p class="max-w-md text-sm">A live map of New York City subway delays, on-time rates and service alerts for every line, plus Citi Bike docks, built on official MTA data.</p>
+        <p class="text-sm"><a class="underline" href="https://nycsubway.app/lines">See the worst subway lines, ranked</a></p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -64,12 +64,12 @@ function useElementHeight(ref) {
 }
 
 const SIBLING_APPS = [
-  { href: 'https://airport.nycsubway.app', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
+  { href: 'https://nycnow.app/airport', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
   { href: 'https://nycnow.app/night', label: 'Late Night', desc: 'Get home 10 PM to 5 AM: trains + Citi Bike', dot: 'bg-amber-400' },
-  { href: 'https://crowd.nycsubway.app', label: 'Crowds', desc: 'Street fairs, parades & closures today', dot: 'bg-amber-400' },
-  { href: 'https://pitstop.nycsubway.app', label: 'Pitstop', desc: 'Open bathrooms & LinkNYC Wi-Fi', dot: 'bg-sky-300' },
-  { href: 'https://park.checkmyblock.me', label: 'ParkWatch', desc: 'Filming, street closures & parking rules', dot: 'bg-emerald-400' },
-  { href: 'https://food.nycsubway.app', label: 'FoodSafe', desc: 'Restaurant health inspections', dot: 'bg-emerald-400' },
+  { href: 'https://nycnow.app/crowd', label: 'Crowds', desc: 'Street fairs, parades & closures today', dot: 'bg-amber-400' },
+  { href: 'https://nycnow.app/pitstop', label: 'Pitstop', desc: 'Open bathrooms & LinkNYC Wi-Fi', dot: 'bg-sky-300' },
+  { href: 'https://nycnow.app/park', label: 'ParkWatch', desc: 'Filming, street closures & parking rules', dot: 'bg-emerald-400' },
+  { href: 'https://nycnow.app/food', label: 'FoodSafe', desc: 'Restaurant health inspections', dot: 'bg-emerald-400' },
   { href: 'https://www.checkmyblock.me', label: 'CheckMyBlock', desc: 'NYC lease & block radar', dot: 'bg-amber-300' },
 ]
 const COST_PER_RIDER_DELAY = 7
@@ -1163,11 +1163,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <h1 className="nn-title">NYC Subway Delay &amp; Cost Tracker</h1>
               <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="grid h-9 w-9 shrink-0 place-items-center text-zinc-400 hover:text-zinc-100 cursor-pointer"><Info className="w-4 h-4" /></button>
             </div>
-            <p className="nn-sub"><span>MTA data, Nov 2025 to Oct 2026.</span> <span className="nn-also">See also{' '}
-              <a href="https://pitstop.nycsubway.app" target="_blank" rel="noreferrer" title="Open bathrooms and LinkNYC Wi-Fi">Pitstop</a>{', '}
-              <a href="https://food.nycsubway.app" target="_blank" rel="noreferrer" title="Restaurant health inspections">FoodSafe</a>{', '}
-              <a href="https://airport.nycsubway.app" target="_blank" rel="noreferrer" title="Fastest way to JFK, LGA and EWR">Airport</a>{', '}
-              <a href="https://crowd.nycsubway.app" target="_blank" rel="noreferrer" title="Street fairs, parades and closures today">Crowds</a>{' and '}
+            <p className="nn-sub"><span>MTA data, Nov 2025 to Oct 2026.</span> <a href="https://nycsubway.app/lines">Lines ranked</a>. <span className="nn-also">See also{' '}
+              <a href="https://nycnow.app/pitstop" target="_blank" rel="noreferrer" title="Open bathrooms and LinkNYC Wi-Fi">Pitstop</a>{', '}
+              <a href="https://nycnow.app/food" target="_blank" rel="noreferrer" title="Restaurant health inspections">FoodSafe</a>{', '}
+              <a href="https://nycnow.app/airport" target="_blank" rel="noreferrer" title="Fastest way to JFK, LGA and EWR">Airport</a>{', '}
+              <a href="https://nycnow.app/crowd" target="_blank" rel="noreferrer" title="Street fairs, parades and closures today">Crowds</a>{' and '}
               <a href="https://www.checkmyblock.me" target="_blank" rel="noreferrer" title="Look up a block before you sign a lease">CheckMyBlock</a>.</span></p>
           </div>
         </div>
