@@ -18,7 +18,7 @@ const faq = [
 ]
 const url = 'https://nycsubway.app/lines', title = 'Worst NYC Subway Lines, Ranked by On-Time Rate', desc = `The ${nice(w.line)} is on time ${pct(w.otp_pct)} of the time. The ${nice(best.line)} does best at ${pct(best.otp_pct)}. See every NYC subway line ranked by delays, from official MTA data.`
 const ld = { '@context': 'https://schema.org', '@graph': [
-  { '@type': 'WebPage', '@id': url, url, name: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'nycsubway.app', url: 'https://nycsubway.app/' }, publisher: { '@type': 'Organization', name: 'Drevic', url: 'https://drevic.com' } },
+  { '@type': 'WebPage', '@id': url, url, name: title, description: desc, isPartOf: { '@type': 'WebSite', '@id': 'https://nycsubway.app/#site', name: 'NYC Subway App', url: 'https://nycsubway.app/' }, publisher: { '@type': 'Organization', name: 'Drevic', url: 'https://drevic.com' } },
   { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } ] }
 const dark = (c) => ['#FCCC0A', '#A7A9AC', '#6CBE45'].includes(c)
 const row = (l, i) => `<tr><td class="num">${i + 1}</td><th scope="row"><span class="b" style="background:${l.color};color:${dark(l.color) ? '#17191a' : '#fff'}">${isS(l.line) ? 'S' : nice(l.line)}</span><span class="nm">${isS(l.line) ? nice(l.line) : l.name.replace(l.line === 'JZ' ? 'J/Z ' : l.line + ' ', '')}</span></th><td class="num"><b>${pct(l.otp_pct)}</b></td><td class="num">${n(l.ttm_delays)}</td><td class="num hide">${l.ttm_major_incidents}</td></tr>`
@@ -32,7 +32,7 @@ fs.writeFileSync(new URL('lines/index.html', root), `<!doctype html>
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${url}">
 <meta name="theme-color" content="#e9e9e7">
-<meta property="og:type" content="website"><meta property="og:site_name" content="nycsubway.app"><meta property="og:url" content="${url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NYC Subway App"><meta property="og:url" content="${url}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="https://nycsubway.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -41,7 +41,7 @@ fs.writeFileSync(new URL('lines/index.html', root), `<!doctype html>
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
-<header><a href="https://nycnow.app/">NYC Now</a> / <a href="https://nycsubway.app/">NYC Subway</a></header>
+<header><a href="https://nycnow.app/">NYC Now</a> / <a href="https://nycsubway.app/">NYC Subway App</a></header>
 <main>
 <h1>The worst NYC subway lines, ranked</h1>
 <p class="lead">${cap(call(w.line))} is the least reliable subway line in New York. Only ${pct(w.otp_pct)} of its trains finished on time from ${win}. ${cap(call(best.line))} is the most reliable full line, at ${pct(best.otp_pct)}.</p>
