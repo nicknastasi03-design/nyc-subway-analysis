@@ -19,6 +19,7 @@ export const NYCNOW_TOOLS = [
   { group: "Housing", slug: "fairrent", name: "Fair Rent" },
   { group: "Housing", slug: "landlord", name: "Landlord lookup" },
   { group: "Housing", slug: "farecheck", name: "FareCheck" },
+  { group: "Housing", slug: "heat", name: "Heat Check" },
   { group: "Driving", slug: "towed", name: "Towed or stolen" },
   { group: "Driving", slug: "ticketfight", name: "TicketFight" },
   { group: "Driving", slug: "park", name: "ParkWatch" },
