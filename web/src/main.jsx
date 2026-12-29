@@ -13,10 +13,10 @@ function Root() {
   useEffect(() => {
     Promise.all([
       import('./App.jsx'),
-      getJson(`${import.meta.env.BASE_URL}data/subwayData.json?v=21`),
+      getJson(`${import.meta.env.BASE_URL}data/subwayData.json?v=22`),
       getJson(`${import.meta.env.BASE_URL}data/stations.json`),
       getJson(`${import.meta.env.BASE_URL}data/subwayLines.geojson`),
-      getJson(`${import.meta.env.BASE_URL}data/safetyData.json?v=21`),
+      getJson(`${import.meta.env.BASE_URL}data/safetyData.json?v=22`),
     ])
       .then(([mod, subwayData, stationsData, parsedGeojson, safetyData]) =>
         setState({ App: mod.default, subwayData, stationsData, parsedGeojson, safetyData }))

@@ -115,7 +115,7 @@ const LINE_ALTERNATIVES = {
 function formatAlertEffect(effect, header = '') {
   const e = (effect || '').toUpperCase()
   if (e && e !== 'UNKNOWN' && e !== 'UNKNOWN_EFFECT' && e !== 'OTHER_EFFECT') {
-    return e.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    return e.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   }
   const h = header.toLowerCase()
   if (/police|nypd|investigation|unauthorized/.test(h)) return 'Police / NYPD'
@@ -137,7 +137,45 @@ function normalizeStationText(s) {
     .trim()
 }
 
+const latestMonth = (d) => d.data_window_ttm.split(' - ')[1]
+
+// The MTA feed's route ids differ from ours for the shuttles, and express service has its own id.
+const ALERT_ROUTES = { JZ: ['J', 'Z'], 'S 42nd': ['GS'], 'S Fkln': ['FS'], 'S Rock': ['H'], 6: ['6', '6X'], 7: ['7', '7X'], F: ['F', 'FX'] }
+
+function lineHasAlert(a, line) {
+  return (ALERT_ROUTES[line] || [line]).some((r) => a.routes.includes(r))
+}
+
+// Alerts the MTA marks as in effect at this moment, delays first. The feed also holds future and ended work.
+function activeAlerts(feed, now = Date.now() / 1000) {
+  return (feed.entity || [])
+    .filter((ent) => {
+      const periods = ent.alert?.active_period || []
+      return !periods.length || periods.some((p) => (p.start || 0) <= now && (!p.end || p.end > now))
+    })
+    .map((ent) => {
+      const alert = ent.alert || {}
+      const tr = (alert.header_text?.translation || []).find((t) => t.language?.startsWith('en'))
+      return {
+        id: ent.id,
+        routes: Array.from(new Set((alert.informed_entity || []).map((i) => i.route_id).filter(Boolean))),
+        effect: alert['transit_realtime.mercury_alert']?.alert_type || alert.effect || '',
+        cause: alert.cause || '',
+        header: (tr?.text || '').slice(0, 280),
+      }
+    })
+    .filter((a) => a.header || a.routes.length)
+    .sort((a, b) => /delay/i.test(b.effect) - /delay/i.test(a.effect))
+}
+
 function getCommuterVerdict(otp, alertCount) {
+  if (alertCount === null) {
+    return {
+      status: 'Live alerts not loaded',
+      tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      advice: `This line ran on time ${Math.round(otp * 100)}% of the time over 12 months. Check the MTA for delays right now.`,
+    }
+  }
   if (alertCount > 0 && otp < 0.78) {
     return {
       status: 'Expect Delays — Leave Early',
@@ -241,12 +279,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const [activeFixes, setActiveFixes] = useState({})
   const [showTableModal, setShowTableModal] = useState(false)
   const [dataSort, setDataSort] = useState('ttm_delays')
-  const [liveAlerts, setLiveAlerts] = useState(subwayData.live_alerts)
+  const [liveAlerts, setLiveAlerts] = useState([])
+  const [alertsState, setAlertsState] = useState('loading') // 'loading' | 'ok' | 'error'
   const [selectedAlert, setSelectedAlert] = useState(null)
   const [safetyQuery, setSafetyQuery] = useState('')
   const [safetySort, setSafetySort] = useState('safest') // 'safest' | 'riskiest'
   const [alertsLoading, setAlertsLoading] = useState(false)
-  const [alertsUpdated, setAlertsUpdated] = useState('Live Snapshot')
+  const [alertsUpdated, setAlertsUpdated] = useState('Loading alerts')
   const [bikeDocks, setBikeDocks] = useState([])
   const [bikesLoading, setBikesLoading] = useState(false)
   const [bikesUpdated, setBikesUpdated] = useState('')
@@ -428,39 +467,29 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     }
   }
 
-  const refreshLiveAlerts = async () => {
+  const refreshLiveAlerts = useCallback(async () => {
     setAlertsLoading(true)
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/mta-alerts`)
+      const res = await fetch(`${import.meta.env.BASE_URL}api/mta-alerts`, { cache: 'no-store' })
       if (!res.ok) throw new Error('Feed error')
-      const data = await res.json()
-      const parsed = (data.entity || [])
-        .map((ent) => {
-          const alert = ent.alert || {}
-          const tr = (alert.header_text?.translation || []).find((t) =>
-            t.language?.startsWith('en')
-          )
-          const routes = Array.from(
-            new Set((alert.informed_entity || []).map((i) => i.route_id).filter(Boolean))
-          )
-          return {
-            id: ent.id,
-            routes,
-            effect: alert.effect || 'ALERT',
-            cause: alert.cause || '',
-            header: (tr?.text || '').slice(0, 280),
-          }
-        })
-        .filter((a) => a.header || a.routes.length)
-        .slice(0, 60)
-      setLiveAlerts(parsed)
+      setLiveAlerts(activeAlerts(await res.json()))
+      setAlertsState('ok')
       setAlertsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
     } catch {
-      setAlertsUpdated('Cached')
+      setLiveAlerts([])
+      setAlertsState('error')
+      setAlertsUpdated('Alerts did not load')
     } finally {
       setAlertsLoading(false)
     }
-  }
+  }, [])
+
+  // Load alerts on arrival, then every two minutes.
+  useEffect(() => {
+    refreshLiveAlerts()
+    const id = setInterval(refreshLiveAlerts, 120000)
+    return () => clearInterval(id)
+  }, [refreshLiveAlerts])
 
   const activeLineObj = selectedLine ? lineStatsMap[selectedLine] : subwayData.lines[0]
   const activeLineSim = activeLineObj ? simulation.perLineSim[activeLineObj.line] : null
@@ -532,11 +561,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   }
 
   const filteredAlerts = selectedLine
-    ? liveAlerts.filter(
-        (a) =>
-          a.routes.includes(selectedLine) ||
-          (selectedLine === 'JZ' && (a.routes.includes('J') || a.routes.includes('Z')))
-      )
+    ? liveAlerts.filter((a) => lineHasAlert(a, selectedLine))
     : liveAlerts
 
   // Poll live GTFS-RT train positions every 30s
@@ -1119,7 +1144,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <h1 className="nn-title">NYC Subway App: live map and delays</h1>
               <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="grid h-9 w-9 shrink-0 place-items-center text-zinc-400 hover:text-zinc-100 cursor-pointer"><Info className="w-4 h-4" /></button>
             </div>
-            <p className="nn-sub"><span>MTA data, Nov 2025 to Oct 2026.</span> <a href="https://nycsubway.app/lines">Lines ranked</a>. <span className="nn-also">See also{' '}
+            <p className="nn-sub"><span>MTA data, Dec 2025 to Nov 2026.</span> <a href="https://nycsubway.app/lines">Lines ranked</a>. <span className="nn-also">See also{' '}
               <a href="https://nycnow.app/pitstop" target="_blank" rel="noreferrer" title="Open bathrooms and LinkNYC Wi-Fi">Pitstop</a>{', '}
               <a href="https://nycnow.app/food" target="_blank" rel="noreferrer" title="Restaurant health inspections">FoodSafe</a>{', '}
               <a href="https://nycnow.app/airport" target="_blank" rel="noreferrer" title="Fastest way to JFK, LGA and EWR">Airport</a>{', '}
@@ -1523,12 +1548,8 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               {/* Right Now Commuter Verdict */}
               {(() => {
-                const lineAlertsCount = liveAlerts.filter(
-                  (a) =>
-                    a.routes.includes(activeLineObj.line) ||
-                    (activeLineObj.line === 'JZ' && (a.routes.includes('J') || a.routes.includes('Z')))
-                ).length
-                const v = getCommuterVerdict(activeLineObj.otp_pct, lineAlertsCount)
+                const lineAlertsCount = liveAlerts.filter((a) => lineHasAlert(a, activeLineObj.line)).length
+                const v = getCommuterVerdict(activeLineObj.otp_pct, alertsState === 'ok' ? lineAlertsCount : null)
                 const alts = LINE_ALTERNATIVES[activeLineObj.line] || []
                 return (
                   <div className={`p-3 rounded-xl border space-y-2 ${v.tone}`}>
@@ -2064,7 +2085,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               {filteredAlerts.length === 0 ? (
                 <div className="text-xs text-zinc-400 py-8 text-center">
-                  No active alerts right now for this line.
+                  {alertsState === 'ok'
+                    ? `No active alerts right now${selectedLine ? ' for this line' : ''}.`
+                    : alertsState === 'loading'
+                      ? 'Loading MTA alerts.'
+                      : 'MTA alerts did not load. Tap Refresh, or check mta.info.'}
                 </div>
               ) : (
                 filteredAlerts.map((a, idx) => {
@@ -2108,6 +2133,28 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               )}
 
               <section className="pt-3 border-t border-zinc-800">
+                <h2 className="text-xs font-bold text-zinc-100">Delays today vs. usual, by line</h2>
+                <table className="mt-2 w-full text-xs text-zinc-300">
+                  <thead>
+                    <tr className="border-b border-zinc-800 text-left">
+                      <th scope="col" className="py-1">Line</th>
+                      <th scope="col" className="py-1">Delay alert now</th>
+                      <th scope="col" className="py-1 text-right">On time, 12 mo</th>
+                      <th scope="col" className="py-1 text-right">{latestMonth(subwayData)}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...subwayData.lines].sort((a, b) => a.otp_pct - b.otp_pct).map((l) => (
+                      <tr key={l.line} className="border-b border-zinc-800">
+                        <th scope="row" className="py-1 text-left"><SubwayBullet line={l.line} size="sm" onClick={() => handleSelectLine(l.line)} />{l.line.startsWith('S ') && <span className="ml-1">{{ 'S 42nd': '42 St', 'S Fkln': 'Franklin Av', 'S Rock': 'Rockaway Park' }[l.line]}</span>}</th>
+                        <td className="py-1">{alertsState !== 'ok' ? 'Not loaded' : liveAlerts.some((a) => /delay/i.test(a.effect) && lineHasAlert(a, l.line)) ? <b className="text-amber-300">Yes</b> : 'None posted'}</td>
+                        <td className="py-1 text-right">{(l.otp_pct * 100).toFixed(1)}%</td>
+                        <td className="py-1 text-right">{(subwayData.line_monthly[l.line].at(-1).otp * 100).toFixed(1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-1 mb-4 text-[0.6875rem] text-zinc-400">On time means a train reached its last stop within five minutes of schedule with no planned stop skipped. 12 months is {subwayData.data_window_ttm.replace(' - ', ' to ')}. Source: MTA open data and alerts.</p>
                 <h2 className="text-xs font-bold text-zinc-100">Questions</h2>
                 {FAQ.map(([q, t]) => (
                   <details key={q} className="border-b border-zinc-800 last:border-0">

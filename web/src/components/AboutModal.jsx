@@ -31,7 +31,7 @@ export default function AboutModal({ onClose }) {
         <p className="mt-1 leading-relaxed">
           Delay, on-time, wait-assessment and major-incident figures come from the MTA's open datasets on{' '}
           <a className="text-cyan-400 underline" href="https://data.ny.gov" target="_blank" rel="noreferrer">data.ny.gov</a>{' '}
-          (Jan 2024 – Oct 2026; headline figures use Nov 2025 – Oct 2026). Line geometries and station data are
+          (Jan 2024 – Nov 2026; headline figures use Dec 2025 – Nov 2026). Line geometries and station data are
           from the MTA. Live alerts come from the MTA's real-time subway alerts feed.
         </p>
         <h3 className="mt-4 text-xs font-semibold text-zinc-500">Methodology</h3>
@@ -43,7 +43,7 @@ export default function AboutModal({ onClose }) {
         </ul>
         <p className="mt-4 text-xs text-zinc-500">
           Independent project. Not affiliated with or endorsed by the MTA. Download the{' '}
-          <a className="text-cyan-400 underline" href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`} download>full Excel workbook</a>.
+          <a className="text-cyan-400 underline" href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`} download>full Excel workbook</a> (data through Oct 2026).
         </p>
       </div>
     </div>

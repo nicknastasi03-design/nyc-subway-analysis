@@ -4,12 +4,25 @@ import tailwindcss from '@tailwindcss/vite'
 import { fetchLiveTrainsData } from './api/live-trains.js'
 import fs from 'fs'
 
+// The per-line table in the home page HTML, from the same data file the app loads.
+function lineTable() {
+  const d = JSON.parse(fs.readFileSync(new URL('./public/data/subwayData.json', import.meta.url), 'utf8'))
+  const [from, to] = d.data_window_ttm.split(' - ')
+  const nice = (l) => ({ JZ: 'J/Z', 'S Rock': 'Rockaway Park Shuttle', 'S Fkln': 'Franklin Av Shuttle', 'S 42nd': '42 St Shuttle' })[l] || l
+  const pct = (x) => (x * 100).toFixed(1) + '%'
+  const rows = [...d.lines].sort((a, b) => a.otp_pct - b.otp_pct)
+    .map((l) => `<tr class="border-b border-zinc-800"><th scope="row" class="py-1 text-left">${nice(l.line)}</th><td class="py-1 text-right">${pct(l.otp_pct)}</td><td class="py-1 text-right">${pct(d.line_monthly[l.line].at(-1).otp)}</td><td class="py-1 text-right">${l.ttm_delays.toLocaleString('en-US')}</td></tr>`)
+    .join('')
+  return `<h2 class="mt-8 text-lg font-bold text-zinc-100">How often each subway line is on time</h2><table class="mt-3 w-full text-sm"><thead><tr class="border-b border-zinc-800"><th scope="col" class="py-1 text-left">Line</th><th scope="col" class="py-1 text-right">12 months</th><th scope="col" class="py-1 text-right">${to}</th><th scope="col" class="py-1 text-right">Delayed trains, 12 months</th></tr></thead><tbody>${rows}</tbody></table><p class="mt-2 text-xs">12 months is ${from} to ${to}. A train is on time if it reaches its last stop within five minutes of schedule and skips no planned stop. Source: MTA open data on <a class="underline" href="https://data.ny.gov">data.ny.gov</a> (<a class="underline" href="https://data.ny.gov/resource/f6rf-2a3t.json">on-time trips</a>, <a class="underline" href="https://data.ny.gov/resource/9zbp-wz3y.json">delayed trains</a>). NYC Subway App is not the MTA.</p>`
+}
+
 // Writes the questions in src/faq.json into the home page HTML, as text and as structured data.
 function faqPlugin() {
   return {
     name: 'faq-html',
     transformIndexHtml(html) {
       if (!html.includes('<!--faq-->')) return html
+      html = html.replace('<!--lines-->', () => lineTable())
       const faq = JSON.parse(fs.readFileSync(new URL('./src/faq.json', import.meta.url), 'utf8'))
       const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
       const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }

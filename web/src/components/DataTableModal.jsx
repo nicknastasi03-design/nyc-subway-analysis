@@ -36,7 +36,7 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
           <div>
             <h2 className="text-lg font-bold text-zinc-100">NYC Subway Full Line Performance Breakdown</h2>
-            <p className="text-xs text-slate-400">Trailing 12 Months (Nov 2025 – Oct 2026) • Official MTA Open Data</p>
+            <p className="text-xs text-slate-400">Trailing 12 Months (Dec 2025 – Nov 2026) • Official MTA Open Data</p>
           </div>
           <div className="flex items-center gap-3">
             <a
