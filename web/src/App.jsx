@@ -313,6 +313,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     }
   }, [passport])
 
+  // Opening a panel closes any menu left open over the map.
+  useEffect(() => {
+    setLayersMenuOpen(false)
+    setAppsMenuOpen(false)
+  }, [activeTab])
+
   useEffect(() => {
     if (activeTab === 'bikes' && !passport.exploredBikes) {
       setPassport((p) => ({ ...p, exploredBikes: true }))
@@ -1653,7 +1659,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   Roughly <span className="font-bold text-zinc-100">{Math.round(activeLineDailyTrains)} trains</span> run behind schedule every day, leaving{' '}
                   <span className="font-bold text-rose-400">{activeLineDailyRiders.toLocaleString()} straphangers</span> stuck or late and costing{' '}
                   <span className="font-bold text-rose-400">{fmtMoney(activeLineDailyCost)}/day</span> in lost commuter time
-                  {' '}(equal to <span className="text-zinc-100 font-semibold">{Math.round(activeLineDailyCost / 2.9).toLocaleString()}</span> OMNY fares).
+                  {' '}(equal to <span className="text-zinc-100 font-semibold">{Math.round(activeLineDailyCost / 3).toLocaleString()}</span> OMNY fares).
                 </p>
               </div>
 
@@ -2274,7 +2280,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               <div className="space-y-2">
                 <div className="text-[0.6875rem] font-semibold text-zinc-200">
-                  472-Station Passport (Stamp where you&apos;ve ridden)
+                  Station Passport (Stamp where you&apos;ve ridden)
                 </div>
                 <input
                   type="text"

@@ -39,7 +39,7 @@ export default function AboutModal({ onClose }) {
           <li>We assume about 450 riders aboard each delayed train.</li>
           <li>Each delayed trip is valued at about $7 (roughly 12 minutes at about $35/hour).</li>
           <li>The Fix Simulator and commute calculator are estimates built on these assumptions, not MTA figures.</li>
-          <li>The 10 engineering fixes are proposals for discussion, not MTA plans.</li>
+          <li>The engineering fixes are proposals for discussion, not MTA plans.</li>
         </ul>
         <p className="mt-4 text-xs text-zinc-500">
           Independent project. Not affiliated with or endorsed by the MTA. Download the{' '}
