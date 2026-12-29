@@ -35,7 +35,7 @@ fs.writeFileSync(new URL('lines/index.html', root), `<!doctype html>
 <meta property="og:type" content="website"><meta property="og:site_name" content="NYC Subway App"><meta property="og:url" content="${url}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="https://nycsubway.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="stylesheet" href="/src/lines.css">
 <script>try{if(localStorage.getItem("nn-mode")==="dark")document.documentElement.setAttribute("data-mode","dark")}catch(e){}</script>
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
