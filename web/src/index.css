@@ -49,9 +49,8 @@
   --color-cyan-500: #1f6480;
 }
 
-@font-face { font-family: "Outfit"; font-weight: 600; font-display: swap; src: url("./fonts/outfit-600.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; font-display: swap; src: url("./fonts/plus-jakarta-sans-var.woff2") format("woff2"); }
-:root { color-scheme: light; --nn-bg: #e9e9e7; --nn-surface: #f7f7f5; --nn-ink: #17191a; --nn-muted: #565a5c; --nn-border: #c4c5c3; --nn-hover: #dededb; --nn-accent: #17624c; --nn-yellow: #7a5c00; --nn-key: #f7f7f5; --nn-key-edge: #b9bbb8; --nn-key-on: #2e3132; --nn-key-on-ink: #f7f7f5; --nn-key-on-edge: #0d0e0f; --nn-well: #d6d7d4; --nn-lcd: #0d1412; --nn-lit: #45dca8; --nn-lit-dim: #8fb8a8; --nn-shade: rgba(23,25,26,.28); --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+@font-face { font-family: "Libre Franklin"; font-weight: 400 800; font-display: swap; src: url("./fonts/libre-franklin-var.woff2") format("woff2"); }
+:root { color-scheme: light; --nn-bg: #e9e9e7; --nn-surface: #f7f7f5; --nn-ink: #17191a; --nn-muted: #565a5c; --nn-border: #c4c5c3; --nn-hover: #dededb; --nn-accent: #17624c; --nn-yellow: #7a5c00; --nn-key: #f7f7f5; --nn-key-edge: #b9bbb8; --nn-key-on: #2e3132; --nn-key-on-ink: #f7f7f5; --nn-key-on-edge: #0d0e0f; --nn-well: #d6d7d4; --nn-lcd: #0d1412; --nn-lit: #45dca8; --nn-lit-dim: #8fb8a8; --nn-shade: rgba(23,25,26,.28); --font-body: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif; }
 /* dark: ramps flipped back. Same switch and memory as the other tools (nycnow/shared/mode.js). */
 :root[data-mode="dark"] {
   color-scheme: dark;
@@ -103,7 +102,7 @@
 @media (min-width: 2200px) and (min-height: 1000px) { html { font-size: 118.75%; } }
 @media (min-width: 3200px) and (min-height: 1150px) { html { font-size: 137.5%; } }
 
-h1, h2, h3 { font-family: "Outfit", system-ui, sans-serif; font-weight: 600 !important; }
+h1, h2, h3 { font-family: "Libre Franklin", system-ui, sans-serif; font-weight: 600 !important; }
 input[type="range"], input[type="checkbox"] { accent-color: #23a77c; }
 
 html, body, #root {
@@ -227,7 +226,7 @@ html, body { overscroll-behavior: none; overflow-x: hidden; }
 /* the display: same glass as the keyboard on the homepage */
 .nn-lcd { display: flex; margin: 0; padding: .5rem 1.125rem; gap: 1.75rem; border-radius: 12px; background: var(--nn-lcd); color: var(--nn-lit); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
 .nn-lcd dt { font-size: .75rem; font-weight: 500; color: var(--nn-lit-dim); white-space: nowrap; }
-.nn-lcd dd { margin: 0; font: 600 1.5rem/1.15 "Outfit", system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nn-lcd dd { margin: 0; font: 600 1.5rem/1.15 "Libre Franklin", system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nn-lcd dd span { color: #fff !important; }
 
 /* keys: one well, separate caps, and the pressed one stays down */
@@ -258,7 +257,7 @@ html, body { overscroll-behavior: none; overflow-x: hidden; }
 /* the lines: round keys along the front edge */
 .nn-deck { left: var(--gut); right: var(--gut); bottom: 0; height: var(--deck); }
 .drawer-open .nn-deck { right: calc(var(--panel) + var(--gut)); }
-.nn-line { transition: transform .08s, box-shadow .12s; font-family: "Outfit", system-ui, sans-serif; }
+.nn-line { transition: transform .08s, box-shadow .12s; font-family: "Libre Franklin", system-ui, sans-serif; }
 .nn-line.is-key { position: relative; box-shadow: inset 0 -2px 0 rgba(0,0,0,.22), 0 3px 0 color-mix(in srgb, var(--nn-ink) 55%, var(--nn-bg)); }
 .nn-line.is-key:hover { transform: translateY(-2px); }
 .nn-line.is-key:active, .nn-line.is-key.is-on { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 0 0 2px var(--nn-bg), 0 0 0 4.5px var(--nn-ink); }

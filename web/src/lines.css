@@ -1,13 +1,12 @@
-@font-face { font-family: "Plus Jakarta Sans"; src: url("./fonts/plus-jakarta-sans-var.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: "Outfit"; src: url("./fonts/outfit-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Libre Franklin"; font-weight: 400 800; font-display: swap; src: url("./fonts/libre-franklin-var.woff2") format("woff2"); }
 :root { color-scheme: light; --bg: #e9e9e7; --surface: #f7f7f5; --ink: #17191a; --muted: #565a5c; --border: #c4c5c3; --accent: #17624c; }
 [data-mode="dark"] { color-scheme: dark; --bg: #17191a; --surface: #212425; --ink: #f1f1ee; --muted: #a9adae; --border: #3a3e40; --accent: #45dca8; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 "Plus Jakarta Sans", system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 "Libre Franklin", system-ui, sans-serif; }
 header, main, footer { max-width: 48rem; margin: 0 auto; padding: 0 1.25rem; }
 header { padding-top: 1rem; font-size: .875rem; font-weight: 600; color: var(--muted); }
 header a { color: inherit; text-decoration: none; display: inline-block; padding: .5rem 0; }
-h1, h2 { font-family: "Outfit", system-ui, sans-serif; font-weight: 600; line-height: 1.12; text-wrap: balance; }
+h1, h2 { font-family: "Libre Franklin", system-ui, sans-serif; font-weight: 600; line-height: 1.12; text-wrap: balance; }
 h1 { font-size: clamp(2.1rem, 7vw, 3.1rem); margin: 1.75rem 0 .75rem; }
 h2 { font-size: 1.6rem; margin: 2.75rem 0 .75rem; }
 h3 { font-size: 1rem; margin: 1.4rem 0 .2rem; }

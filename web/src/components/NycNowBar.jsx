@@ -52,7 +52,7 @@ export default function NycNowBar({ current }) {
           <a
             href={`${HUB}/?ref=${current}`}
             className="inline-flex h-11 shrink-0 items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.02em]"
-            style={{ fontFamily: "Outfit, system-ui, sans-serif" }}
+            style={{ fontFamily: '"Libre Franklin", system-ui, sans-serif' }}
           >
             <img src={MARK} width={28} height={28} alt="" className="rounded-[23%]" />
             NYC Now
