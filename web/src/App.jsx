@@ -231,6 +231,11 @@ function useCountUp(target, ms = 900) {
   return val
 }
 
+// A station's routes as the line keys used here: J and Z share one record, and "S" is one of three shuttles.
+function lineKeys(st) {
+  return st.routes.map((r) => r === 'J' || r === 'Z' ? 'JZ' : r !== 'S' ? r : st.lat > 40.72 ? 'S 42nd' : st.lat > 40.65 ? 'S Fkln' : 'S Rock')
+}
+
 export default function App({ subwayData, stationsData, parsedGeojson, safetyData }) {
   const [showAbout, setShowAbout] = useState(false)
   const [selectedLine, setSelectedLine] = useState(null)
@@ -258,11 +263,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const [layersMenuOpen, setLayersMenuOpen] = useState(false)
   const [mapMode, setMapMode] = useState('delays') // 'delays' | 'downtime' | 'otp' | 'safety' | 'official'
   const [showStations, setShowStations] = useState(true)
-  const [showFixes, setShowFixes] = useState(true)
+  const [fixPinsChoice, setShowFixes] = useState(null) // null: pins show on the Fixes tab only
   const [showTrains, setShowTrains] = useState(true)
   const [liveTrains, setLiveTrains] = useState([])
   const [trainWarnings, setTrainWarnings] = useState([])
   const [trainsUpdated, setTrainsUpdated] = useState('')
+  const showFixes = fixPinsChoice ?? activeTab === 'fixes'
   const isMobile = useIsMobile()
   // Desktop: side panel open by default. Mobile: sheet starts collapsed (peek) so the map is usable.
   const [drawerOpen, setDrawerOpen] = useState(() => !isMobileNow())
@@ -441,6 +447,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const handleSelectLine = useCallback((line) => {
     setSelectedLine(line)
     if (line) {
+      setSelectedStation((st) => (st && !lineKeys(st).includes(line) ? null : st))
       setActiveTab('line')
       setDrawerOpen(true)
       setPassport((prev) => {
@@ -915,6 +922,15 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               </a>
             </div>
   )
+  const openStationLine = (st) => {
+    const line = lineKeys(st).find((k) => lineStatsMap[k])
+    if (line && activeTab !== 'bikes') handleSelectLine(line)
+  }
+  // "All" clears the line. The Line tab needs one, so it hands over to the citywide Live list.
+  const showAllLines = () => {
+    setSelectedLine(null)
+    if (activeTab === 'line') setActiveTab('alerts')
+  }
   const stationFinder = (mobile) => (
         <div className={mobile ? 'relative' : 'pointer-events-auto relative shrink-0'}>
           <div className={`flex items-center gap-1.5 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl px-3 ${mobile ? 'h-11' : 'h-12'} nn-find focus-within:border-zinc-500 transition-colors`}>
@@ -928,7 +944,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 if (e.key === 'Enter' && filteredStations[0]) {
                   const st = filteredStations[0]
                   setSelectedStation(st); setStationQuery('')
-                  if (st.routes[0] && activeTab !== 'bikes') handleSelectLine(st.routes[0])
+                  openStationLine(st)
                 }
               }}
               id="station-search"
@@ -948,7 +964,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   onClick={() => {
                     setSelectedStation(st)
                     setStationQuery('')
-                    if (st.routes[0] && activeTab !== 'bikes') handleSelectLine(st.routes[0])
+                    openStationLine(st)
                   }}
                   className={`w-full text-left px-3 ${mobile ? 'min-h-11 text-sm' : 'py-2 text-xs'} hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0`}
                 >
@@ -973,7 +989,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             </button>
           )}
           <button
-            onClick={() => setSelectedLine(null)}
+            onClick={showAllLines}
             className={`nn-k ${mobile ? 'h-10 px-3.5' : 'h-10 px-4'} shrink-0 ${!selectedLine ? 'is-on' : ''}`}
           >
             All
@@ -984,7 +1000,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               line={l}
               size={mobile ? 'touch' : 'deck'}
               active={selectedLine === l}
-              onClick={() => handleSelectLine(selectedLine === l ? null : l)}
+              onClick={() => handleSelectLine(l)}
               title={`${l} Train (${lineStatsMap[l]?.ttm_delays.toLocaleString()} delays)`}
             />
           ))}
@@ -1295,7 +1311,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 <div>Official MTA trunk colors</div>
               )}
               <div className="text-zinc-400">
-                Tap a line to see its report · numbered pins are fix ideas
+                Tap a line to see its report{showFixes ? ' · numbered pins are fix ideas' : ''}
               </div>
             </>
           )}
@@ -1372,11 +1388,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           {/* TAB 1: NEW FIXES */}
           {activeTab === 'fixes' && (
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="space-y-2">
                 <div>
-                  <h2 className="text-xs font-bold text-zinc-100">{subwayData.novel_fixes.length}-Stop Bottleneck Tour</h2>
+                  <h2 className="text-xs font-bold text-zinc-100">Ideas that could cut delays. Not MTA plans.</h2>
                   <p className="text-[0.6875rem] text-zinc-400">
-                    Fly around NYC &amp; test physics/math fixes
+                    Costs, timelines and delay cuts are estimates made for this site.
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
@@ -1437,11 +1453,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       <span className="text-zinc-300">{selectedFix.flaw}</span>
                     </div>
                     <div>
-                      <span className="font-semibold text-emerald-400">The New Fix: </span>
+                      <span className="font-semibold text-emerald-400">The idea: </span>
                       <span className="text-zinc-200">{selectedFix.novel_mechanism}</span>
                     </div>
                     <div className="text-[0.6875rem] text-zinc-400">
-                      <span className="font-semibold text-zinc-300">Why MTA hasn't done it: </span>
+                      <span className="font-semibold text-zinc-300">Why it may not exist yet: </span>
                       {selectedFix.why_unimplemented}
                     </div>
                   </div>
@@ -1449,14 +1465,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-[0.6875rem] tabular-nums">
                     <div>
                       <div className="text-zinc-500">Est. Cost</div>
-                      <div className="font-semibold text-zinc-200">{selectedFix.est_cost_tier.split(' ')[0]}</div>
+                      <div className="font-semibold text-zinc-200">{(selectedFix.est_cost_tier.match(/^\$\d[^(]*/) || ['Not estimated'])[0].trim().replace(' - ', ' to ')}</div>
                     </div>
                     <div>
                       <div className="text-zinc-500">Timeline</div>
                       <div className="font-semibold text-zinc-200">{selectedFix.timeline}</div>
                     </div>
                     <div>
-                      <div className="text-zinc-500">Impact</div>
+                      <div className="text-zinc-500">Our estimate</div>
                       <div className="font-semibold text-emerald-400">
                         -{(selectedFix.est_delay_reduction_pct * 100).toFixed(0)}% delays
                       </div>
@@ -1485,7 +1501,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                           <span className="text-xs font-semibold text-zinc-100 truncate">{fx.title}</span>
                         </div>
                         <div className="text-[0.6875rem] text-zinc-400 truncate">
-                          Lines {fx.affected_lines.join(', ')} • Cuts ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% delays
+                          Our estimate: ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% fewer delays • Lines {fx.affected_lines.join(', ')}
                         </div>
                       </div>
                       <button
@@ -1517,7 +1533,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <div>
                     <h2 className="text-sm font-bold text-zinc-100">{activeLineObj.name}</h2>
                     <p className="text-[0.6875rem] text-zinc-400">
-                      {selectedStation ? `Near ${selectedStation.name}` : 'Daily & Annual Delay Report'}
+                      {selectedStation && lineKeys(selectedStation).includes(activeLineObj.line) ? `Near ${selectedStation.name}` : 'Daily & Annual Delay Report'}
                     </p>
                   </div>
                 </div>
@@ -1543,7 +1559,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   })()}
                   {selectedLine && (
                     <button
-                      onClick={() => setSelectedLine(null)}
+                      onClick={showAllLines}
                       className="text-xs text-zinc-300 hover:text-zinc-100 px-2 py-1 rounded-lg bg-zinc-800 cursor-pointer"
                     >
                       All
@@ -1640,7 +1656,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       </div>
                       {commuteCalc.hoursSavedWithFixes > 0.2 ? (
                         <div className="text-[0.625rem] text-emerald-400 font-semibold">
-                          Save {commuteCalc.hoursSavedWithFixes.toFixed(1)} hrs w/ fixes
+                          Fixes could save {commuteCalc.hoursSavedWithFixes.toFixed(1)} hrs (our estimate)
                         </div>
                       ) : (
                         <div className="text-[0.625rem] text-zinc-500">underground waiting</div>
@@ -1671,7 +1687,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </div>
                   {activeLineSim?.delaysSaved > 0 && (
                     <div className="text-[0.625rem] text-emerald-400 font-semibold">
-                      -{activeLineSim.delaysSaved.toLocaleString()} with active fixes
+                      -{activeLineSim.delaysSaved.toLocaleString()} fewer with active fixes (our estimate)
                     </div>
                   )}
                 </div>
@@ -1714,27 +1730,6 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2">
                 <div className="text-xs font-semibold text-zinc-200">Monthly Delays (2024 – 2026)</div>
                 <Sparkline data={activeLineMonthly} valueKey="delays" color={activeLineObj.color} />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-zinc-300">New Fixes for the {activeLineObj.line} Train</div>
-                {subwayData.novel_fixes
-                  .filter((fx) => fx.affected_lines.includes(activeLineObj.line))
-                  .map((fx) => (
-                    <div
-                      key={fx.id}
-                      onClick={() => handleSelectFix(fx)}
-                      className="nn-row p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="text-xs font-semibold text-zinc-100">{fx.title}</div>
-                        <div className="text-[0.6875rem] text-emerald-400">
-                          Cuts ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% of delays
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
-                    </div>
-                  ))}
               </div>
             </div>
           )}

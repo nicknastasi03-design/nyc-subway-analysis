@@ -169,7 +169,7 @@ export default function SubwayMap({
         const statKey = feature.properties.stat_key
         const stats = lineStatsMap[statKey]
         lyr.on('click', () => {
-          onSelectLine(statKey === selectedLine ? null : statKey)
+          onSelectLine(statKey)
         })
         if (stats) {
           lyr.bindTooltip(
@@ -379,7 +379,7 @@ export default function SubwayMap({
         `<div class="text-xs max-w-[240px]">
           <div class="font-bold text-cyan-300">${fx.id}: ${fx.title}</div>
           <div class="text-slate-300 mt-0.5">${fx.location}</div>
-          <div class="text-emerald-400 font-semibold mt-1">-${(fx.est_delay_reduction_pct * 100).toFixed(0)}% Delays • +${fx.otp_gain_pts} OTP pts</div>
+          <div class="text-emerald-400 font-semibold mt-1">Our estimate: ${(fx.est_delay_reduction_pct * 100).toFixed(0)}% fewer delays</div>
         </div>`,
         { direction: 'top', offset: [0, -12] }
       )
