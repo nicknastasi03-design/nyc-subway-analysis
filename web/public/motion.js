@@ -6,6 +6,63 @@
   window.addEventListener('pageshow', function (e) { if (e.persisted) shut(e, true) });
 })();
 
+/* The 3D objects move when you point at them (shared/3d/act.js draws the frames). On its own, so nothing else waits on it.
+   A mouse plays them while it stays; a tool page's object also plays once when the page has settled, and on a tap. */
+(function () {
+  var FIT = {airport:[1.0195,-0.0156,-0.1051,1.0439,1.1105],bikes:[1.0657,-0.0864,-0.1034,1.1019,1.148],blockwatch:[1.1765,-0.0141,-0.1611,1.0471,1.1761],busy:[1.1639,0.0023,-0.0157,1.0193,1.0355],cheapeats:[0.9425,-0.1198,-0.2021,1.1828,1.2091],courts:[0.8983,-0.0026,-0.0016,1.0202,1.0096],crowd:[1.3201,0.0034,0.0006,1.0276,1.0259],eat:[1.3746,0.0409,-0.2879,0.9726,1.2887],fairrent:[1.2295,-0.0202,-0.0841,1.0216,1.0918],farecheck:[0.7508,-0.0035,-0.0009,1.0281,1.0093],food:[0.7142,-0.0427,-0.0104,1.2191,1.0132],freeevents:[1.1964,-0.0466,-0.0483,1.11,1.0498],happyhour:[0.6367,-0.0918,-0.0053,1.2457,1.0098],heat:[0.7542,-0.0416,-0.0099,1.0956,1.031],landlord:[0.93,-0.0118,-0.0013,1.0451,1.0041],livemusic:[0.6483,-0.076,-0.0014,1.1223,1.0087],markets:[0.975,-0.0076,-0.0046,1.0127,1.0228],museums:[1.0508,0.0296,-0.1554,0.9587,1.178],night:[0.7733,-0.0315,0.0009,1.1246,1.011],park:[0.6517,-0.027,-0.0577,1.0262,1.071],pitstop:[0.775,-0.0242,-0.0154,1.0416,1.0964],rent:[0.7533,0.0018,-0.0037,1.0254,1.027],subway:[1.0733,0.0334,0.0006,0.9449,1.0034],taxi:[1.444,-0.0732,-0.0697,1.2261,1.0645],ticketfight:[1.5132,-0.0116,-0.299,1.013,1.2976],today:[0.9917,0.001,-0.338,1.006,1.3388],towed:[0.8267,-0.0117,-0.0079,1.0609,1.0413],trash:[0.8492,-0.0066,-0.3182,1.0497,1.3335],weather:[1.0221,-0.0031,0.023,1.0205,1.0158]};
+  var d = document, still = matchMedia('(prefers-reduced-motion:reduce)'), HOST = 'a.tool,.feat,.pad a,.nn-pad a,.model,.nn-model,.nn-obj', N = 36, MS = 1700, REST = 650, films = {}, live = null, over = null, loaded = d.readyState === 'complete';
+  /* the apps' own addresses do not carry the frames */
+  var hub = /(^|\.)(nycnow\.app|localhost)$|^127\./.test(location.hostname) ? '' : 'https://nycnow.app';
+  function picture(host) { var l = host.querySelectorAll('img'), i, m; for (i = 0; i < l.length; i++) if ((m = /caps\/(\w+)-free/.exec(l[i].currentSrc || l[i].src)) && FIT[m[1]]) return { img: l[i], slug: m[1] }; return null }
+  function film(slug, wide) {
+    var u = hub + '/assets/caps/' + slug + '-act' + (wide < 110 ? '-s' : wide < 330 ? '-m' : '') + '.webp?v=1';
+    return films[u] || (films[u] = new Promise(function (ok, no) { var im = new Image(); im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(function () { ok(u) }, function () { ok(u) }) }; im.onerror = function () { delete films[u]; no() }; im.src = u }));
+  }
+  /* where the object is really drawn: inside padding, and inside any empty bars */
+  function inner(b, ratio, low) { var w = Math.min(b.w, b.h * ratio), h = w / ratio; return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) * (low ? 1 : .5), w: w, h: h } }
+  function place(a) {
+    var img = a.img, s = getComputedStyle(img), r = img.getBoundingClientRect(), p = a.el.offsetParent || d.body, q = p.getBoundingClientRect(), f = FIT[a.slug], n = function (k) { return parseFloat(s[k]) || 0 };
+    var b = { x: r.left + n('paddingLeft'), y: r.top + n('paddingTop'), w: r.width - n('paddingLeft') - n('paddingRight'), h: r.height - n('paddingTop') - n('paddingBottom') };
+    if (s.objectFit === 'contain') b = inner(b, img.naturalWidth / img.naturalHeight, a.low);
+    b = inner(b, f[0]);
+    a.el.style.cssText = 'position:absolute;pointer-events:none;margin:0;padding:0;background:url("' + a.url + '") 0 0/600% 600% no-repeat;filter:' + s.filter + ';left:' + (b.x + f[1] * b.w - q.left - p.clientLeft + p.scrollLeft) + 'px;top:' + (b.y + f[2] * b.h - q.top - p.clientTop + p.scrollTop) + 'px;width:' + f[3] * b.w + 'px;height:' + f[4] * b.h + 'px';
+  }
+  function stop() { var a = live; if (!a) return; live = null; cancelAnimationFrame(a.raf); clearTimeout(a.wait); if (a.el) { a.el.remove(); a.img.style.objectPosition = a.was } }
+  function loop(a) {
+    if (live !== a || !a.img.isConnected) return stop();
+    a.el = d.createElement('div'); a.el.setAttribute('aria-hidden', 'true'); a.el.setAttribute('data-m-act', a.slug);
+    a.low = / 100%$/.test(getComputedStyle(a.img).objectPosition); a.was = a.img.style.objectPosition;
+    a.img.parentNode.appendChild(a.el); place(a); a.img.style.objectPosition = '-9999px 0';
+    var t0 = 0, last = -1;
+    a.raf = requestAnimationFrame(function step(now) {
+      if (!t0) t0 = now; var i = Math.floor((now - t0) / MS * N);
+      if (i >= N) { a.el.remove(); a.el = null; a.img.style.objectPosition = a.was; if (over !== a.host) return stop(); a.wait = setTimeout(function () { over === a.host ? loop(a) : stop() }, REST); return }
+      if (i !== last) { last = i; a.el.style.backgroundPosition = i % 6 * 20 + '% ' + Math.floor(i / 6) * 20 + '%' }
+      a.raf = requestAnimationFrame(step);
+    });
+  }
+  function play(host) {
+    if (still.matches || !loaded || live && live.host === host) return;
+    var p = picture(host); if (!p || !p.img.naturalWidth) return; stop();
+    var a = live = { host: host, img: p.img, slug: p.slug };
+    film(p.slug, p.img.getBoundingClientRect().width).then(function (u) { if (live === a) { a.url = u; loop(a) } }, function () { if (live === a) live = null });
+  }
+  d.addEventListener('pointerover', function (e) {
+    if (e.pointerType === 'touch') return; var h = e.target.closest && e.target.closest(HOST); if (h === over) return; over = h;
+    if (h) setTimeout(function () { if (over === h) play(h) }, 60);
+  });
+  d.documentElement.addEventListener('pointerleave', function () { over = null });
+  d.addEventListener('focusin', function (e) { var h = e.target.closest && e.target.closest('a.tool,.pad a,.nn-pad a'); if (h && e.target.matches(':focus-visible')) play(h) });
+  d.addEventListener('click', function (e) { var h = e.target.closest && e.target.closest('.model,.nn-model,.nn-obj'); if (h) play(h) });
+  /* the still picture must be back before the page changes, because it travels to the next one */
+  addEventListener('pageswap', stop); addEventListener('pagehide', stop); addEventListener('resize', stop);
+  function settled() {
+    loaded = true; var c = navigator.connection; if (c && c.saveData || !window.IntersectionObserver) return;
+    setTimeout(function () { var h = d.querySelector('.model,.nn-model,.nn-obj,.feat'); if (h) new IntersectionObserver(function (l, o) { if (!l[l.length - 1].isIntersecting) return; o.disconnect(); if (!live) play(h) }, { threshold: .6 }).observe(h) }, 1100);
+  }
+  if (loaded) settled(); else addEventListener('load', settled);
+})();
+
 /* NYC Now motion. Optional: nothing waits on it. Load in <head>, without defer (pagereveal fires early). */
 (function () {
   'use strict';
