@@ -13,16 +13,15 @@ const LINE_COLORS = {
   'S': '#808183', 'S 42nd': '#808183', 'S Fkln': '#808183', 'S Rock': '#808183',
 }
 
-export default function SubwayBullet({ line, size = 'md', active = false, onClick, title }) {
+export default function SubwayBullet({ line, size = 'md', active = false, flag = false, onClick, title }) {
   const bg = LINE_COLORS[line] || '#64748B'
   const isYellow = ['N', 'Q', 'R', 'W'].includes(line)
   const label = line.startsWith('S ') ? 'S' : line === 'JZ' ? 'J/Z' : line
   const sizeCls =
-    size === 'sm' ? 'w-5 h-5 text-[0.625rem]' :
-    size === 'lg' ? 'w-8 h-8 text-sm' :
-    size === 'touch' ? "relative w-9 h-9 text-sm before:absolute before:-inset-1 before:content-['']" :
-    size === 'deck' ? 'w-[2.125rem] h-[2.125rem] text-[0.9375rem]' :
-    'w-6 h-6 text-xs'
+    size === 'sm' ? 'nn-b-sm' :
+    size === 'xl' ? 'nn-b-xl' :
+    size === 'key' ? 'nn-b-key' :
+    'nn-b-md'
 
   // Without its own action a bullet is a label, often inside a row that is already a button
   const Tag = onClick ? 'button' : 'span'
@@ -31,12 +30,13 @@ export default function SubwayBullet({ line, size = 'md', active = false, onClic
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       title={title || `Line ${line}`}
+      aria-label={onClick ? title || `${label} train` : undefined}
+      aria-pressed={size === 'key' ? active : undefined}
       style={{ backgroundColor: bg }}
-      className={`nn-line ${size === 'deck' || size === 'touch' ? 'is-key' : ''} ${active ? 'is-on' : ''} inline-flex items-center justify-center rounded-full font-bold shrink-0 ${sizeCls} ${
-        isYellow ? 'text-[#17191a]' : 'text-white'
-      } ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`nn-line ${active ? 'is-on' : ''} ${sizeCls} ${isYellow ? 'text-black' : 'text-white'} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       {label}
+      {flag && <i className="nn-flag" aria-hidden="true">!</i>}
     </Tag>
   )
 }

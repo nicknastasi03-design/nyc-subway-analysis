@@ -40,75 +40,61 @@ export const NYCNOW_TOOLS = [
   { group: "Entertainment", slug: "courts", name: "Open Courts" },
 ];
 
+const GROUPS = [
+  ["Every day", "everyday"], ["Housing", "housing"], ["Driving", "driving"],
+  ["Transit", "transit"], ["Neighborhood", "neighborhood"], ["Entertainment", "going"],
+];
+
 export default function NycNowBar({ current }) {
   const tool = NYCNOW_TOOLS.find((t) => t.slug === current);
   return (
-    <nav
-      aria-label="NYC Now tools"
-      className="relative z-[1500] w-full border-b border-[var(--nn-border)] bg-[var(--nn-bg)] text-[var(--nn-ink)]"
-    >
-      <div className="flex h-12 w-full items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <a
-            href={`${HUB}/?ref=${current}`}
-            className="inline-flex h-11 shrink-0 items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.02em]"
-            style={{ fontFamily: '"Libre Franklin", system-ui, sans-serif' }}
-          >
-            <img src={MARK} width={28} height={28} alt="" className="rounded-[23%]" />
+    <nav aria-label="NYC Now tools" className="nn-top" data-cat="transit">
+      <div className="nn-wrap nn-top-in">
+        <div className="nn-brand">
+          <a href={`${HUB}/?ref=${current}`} className="nn-home">
+            <img src={MARK} width={30} height={30} alt="" />
             NYC Now
           </a>
-          {tool && (
-            <span className="flex min-w-0 items-center gap-2.5 text-[0.9375rem] font-medium text-[var(--nn-muted)]">
-              <span aria-hidden="true">/</span>
-              <span className="truncate">Subway</span>
-            </span>
-          )}
+          <a href="https://drevic.com" className="nn-by">by <b>Drevic</b></a>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          <button
-            type="button"
-            data-mode-toggle
-            aria-pressed={document.documentElement.dataset.mode === "dark"}
-            aria-label="Dark mode"
-            title="Light or dark"
-            className="grid h-11 w-11 cursor-pointer place-items-center rounded-full"
-          >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9" cy="9" r="6.6" /><path d="M9 2.4a6.6 6.6 0 0 1 0 13.2Z" fill="currentColor" /></svg>
-          </button>
-        <details className="group relative shrink-0">
-          <summary className="flex h-11 cursor-pointer list-none items-center gap-2 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
-            <span className="sm:hidden">Tools</span>
-            <span className="hidden sm:inline">All tools</span>
-            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-open:rotate-180">
-              <path d="M2 4.2 6 8l4-3.8" />
-            </svg>
+        <button
+          type="button"
+          data-mode-toggle
+          aria-pressed={document.documentElement.dataset.mode === "dark"}
+          aria-label="Dark mode"
+          title="Light or dark"
+          className="nn-mode"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9" cy="9" r="6.6" /><path d="M9 2.4a6.6 6.6 0 0 1 0 13.2Z" fill="currentColor" /></svg>
+        </button>
+        <details className="menu">
+          <summary>
+            All tools
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4.2 6 8l4-3.8" /></svg>
           </summary>
-          <div className="nn-pad absolute right-0 top-full mt-1 max-h-[calc(100dvh-5rem)] w-[min(33rem,calc(100vw-2rem))] overflow-auto p-3">
-            <ul className="nn-pad-grid">
-              {NYCNOW_TOOLS.map((t) => (
-                <li key={t.slug} className="contents">
-                  <a href={`${HUB}/${t.slug}`} aria-current={t.slug === current ? "page" : undefined}>
-                    {/* Lazy, and inside a closed menu, so nothing loads until it opens */}
-                    <img src={`${HUB}/assets/caps/${t.slug}-s.webp?v=1`} width={240} height={240} alt="" loading="lazy" decoding="async" />
-                    {t.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-2 flex flex-wrap gap-x-6 border-t border-white/15 px-2 pt-1 text-[0.875rem] font-medium">
-              <a href={`${HUB}/privacy`} className="flex min-h-11 items-center underline-offset-4 hover:underline">
-                Privacy
-              </a>
-              <a
-                href={`mailto:info@drevic.com?subject=${encodeURIComponent(`NYC Now: problem with ${tool?.name ?? "a tool"}`)}`}
-                className="flex min-h-11 items-center underline-offset-4 hover:underline"
-              >
-                Report a problem
-              </a>
+          <div className="nn-pad">
+            {GROUPS.map(([group, cat]) => (
+              <section key={group} data-cat={cat}>
+                <h2>{group}</h2>
+                <ul>
+                  {NYCNOW_TOOLS.filter((t) => t.group === group).map((t) => (
+                    <li key={t.slug}>
+                      <a href={`${HUB}/${t.slug}`} aria-current={t.slug === current ? "page" : undefined}>
+                        {/* Lazy, and inside a closed menu, so nothing loads until it opens */}
+                        <img src={`${HUB}/assets/caps/${t.slug}-free-s.webp?v=1`} width={240} height={240} alt="" loading="lazy" decoding="async" />
+                        {t.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            <div className="nn-pad-foot">
+              <a href={`${HUB}/privacy`}>Privacy</a>
+              <a href={`mailto:info@drevic.com?subject=${encodeURIComponent(`NYC Now: problem with ${tool?.name ?? "a tool"}`)}`}>Report a problem</a>
             </div>
           </div>
         </details>
-        </div>
       </div>
     </nav>
   );

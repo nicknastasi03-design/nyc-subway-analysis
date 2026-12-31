@@ -4,7 +4,7 @@ import L from 'leaflet'
 function getSeverityColor(val, min, max) {
   const ratio = Math.max(0, Math.min(1, (val - min) / (max - min || 1)))
   if (ratio < 0.33) return '#23a77c' // green
-  if (ratio < 0.66) return '#c98a1b' // amber
+  if (ratio < 0.66) return '#e6b800' // amber
   return '#b8352b' // red
 }
 
@@ -83,8 +83,13 @@ export default function SubwayMap({
       maxZoom: 16,
       zoomControl: false,
       preferCanvas: true,
+      scrollWheelZoom: false, // the page scrolls over the map; a click turns wheel zoom on
+      // On a touch screen one finger scrolls the page. Two fingers move and zoom the map.
+      dragging: !window.matchMedia('(pointer: coarse)').matches,
     })
 
+    map.on('click focus', () => map.scrollWheelZoom.enable())
+    map.on('mouseout blur', () => map.scrollWheelZoom.disable())
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     map.attributionControl.setPrefix(false)
 
@@ -94,10 +99,12 @@ export default function SubwayMap({
       attribution: '&copy; Esri, HERE, Garmin &middot; &copy; OpenStreetMap',
       maxZoom: 16,
       maxNativeZoom: 16,
+      className: 'nn-base',
     }).addTo(map)
     L.tileLayer(esri + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 16,
       opacity: 0.8,
+      className: 'nn-ref',
     }).addTo(map)
 
     linesLayerRef.current = L.layerGroup().addTo(map)
@@ -157,7 +164,7 @@ export default function SubwayMap({
         }
 
         if (matchesAlert) {
-          color = '#c98a1b'
+          color = '#e6b800'
           weight = 6
           opacity = 0.98
         }
@@ -175,9 +182,9 @@ export default function SubwayMap({
           lyr.bindTooltip(
             `<div class="text-xs font-sans">
               <div class="font-bold text-zinc-100">${stats.name}</div>
-              <div class="text-slate-300">Delayed Trains (1 yr): <span class="text-rose-300 font-semibold">${stats.ttm_delays.toLocaleString()}</span></div>
-              <div class="text-slate-300">On-Time Rate: <span class="text-amber-300 font-semibold">${(stats.otp_pct * 100).toFixed(0)}%</span></div>
-              <div class="text-slate-300">Police/Medical Delays: <span class="text-sky-300 font-semibold">${stats.police_medical_delays.toLocaleString()}</span></div>
+              <div class="text-slate-300">Delayed trains (1 yr): <span class="text-rose-300 font-semibold">${stats.ttm_delays.toLocaleString()}</span></div>
+              <div class="text-slate-300">On-time rate: <span class="text-amber-300 font-semibold">${(stats.otp_pct * 100).toFixed(0)}%</span></div>
+              <div class="text-slate-300">Police and medical delays: <span class="text-sky-300 font-semibold">${stats.police_medical_delays.toLocaleString()}</span></div>
             </div>`,
             { sticky: true, direction: 'top', opacity: 0.95 }
           )
@@ -206,7 +213,7 @@ export default function SubwayMap({
       const safetyInfo = stationSafetyMap[st.id]
       const safetyScore = safetyInfo?.safetyScore
       const safetyColor =
-        safetyScore >= 8.0 ? '#23a77c' : safetyScore >= 6.2 ? '#c98a1b' : '#b8352b'
+        safetyScore >= 8.0 ? '#23a77c' : safetyScore >= 6.2 ? '#e6b800' : '#b8352b'
       const isSafetyMode = mapMode === 'safety' && safetyInfo
 
       const marker = L.circleMarker([st.lat, st.lon], {
@@ -224,7 +231,7 @@ export default function SubwayMap({
           ${
             safetyInfo
               ? `<div class="flex items-center justify-between pt-1 border-t border-slate-800">
-                   <span class="text-slate-300">Safety Score:</span>
+                   <span class="text-slate-300">Safety score:</span>
                    <span class="font-bold" style="color:${safetyColor}">${safetyInfo.safetyScore} / 10 (${safetyInfo.safetyLabel})</span>
                  </div>`
               : ''
@@ -233,7 +240,7 @@ export default function SubwayMap({
             ${st.routes.map((r) => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-100 font-bold">${r}</span>`).join('')}
           </div>
           <div class="text-[0.6875rem] text-slate-300 pt-1">
-            ADA Accessible: <span class="${st.ada ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${st.ada ? 'Yes' : 'No'}</span>
+            ADA accessible: <span class="${st.ada ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${st.ada ? 'Yes' : 'No'}</span>
           </div>
         </div>`
       )
@@ -318,7 +325,7 @@ export default function SubwayMap({
       })
       marker.bindPopup(
         `<div class="text-xs space-y-1 max-w-[240px]">
-          <div class="font-bold ${isPolice ? 'text-rose-400' : 'text-amber-300'}">${isPolice ? 'Live Police / Track Incident' : 'Live Service Alert'}</div>
+          <div class="font-bold ${isPolice ? 'text-rose-400' : 'text-amber-300'}">${isPolice ? 'Live police or track incident' : 'Live service alert'}</div>
           <div class="text-zinc-100 font-semibold">${pin.stationName} (${pin.routes.join(', ')})</div>
           <div class="text-slate-300 leading-relaxed">${pin.header}</div>
         </div>`
@@ -387,9 +394,11 @@ export default function SubwayMap({
     })
   }, [novelFixes, activeFixes, selectedFix, showFixes, showBikeDocks, onSelectFix])
 
+  const firstFixRef = useRef(selectedFix)
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !selectedFix) return
+    if (!map || !selectedFix || selectedFix === firstFixRef.current) return
+    firstFixRef.current = null
     flyVisible(map, [selectedFix.lat, fxLat(selectedFix)], 14, { duration: 0.75 })
   }, [selectedFix])
 
@@ -436,11 +445,11 @@ export default function SubwayMap({
           const p = feature.properties || {}
           const clsLabel =
             p.facilitycl === 'I'
-              ? 'Protected / Greenway (Class I)'
+              ? 'Protected or greenway (class I)'
               : p.facilitycl === 'II'
-              ? 'Striped Bike Lane (Class II)'
-              : 'Shared / Signed Route'
-          const street = p.street || 'NYC Bike Route'
+              ? 'Striped bike lane (class II)'
+              : 'Shared or signed route'
+          const street = p.street || 'NYC bike route'
           const span = p.fromstreet && p.tostreet ? `${p.fromstreet} → ${p.tostreet}` : ''
           lyr.bindTooltip(
             `<div class="text-xs">
@@ -491,7 +500,7 @@ export default function SubwayMap({
       const isSelected = selectedBikeDock?.id === dock.id
       const isHigh = dock.renting === 1 && dock.ebikes >= 2 && dock.disabled <= 2
       const isWarn = dock.renting === 1 && dock.ebikes >= 1 && !isHigh
-      const fill = isHigh ? '#23a77c' : isWarn ? '#c98a1b' : '#6a6e70'
+      const fill = isHigh ? '#23a77c' : isWarn ? '#e6b800' : '#6a6e70'
 
       const marker = L.circleMarker([dock.lat, dock.lon], {
         radius: isSelected ? 10 : isHigh ? 7.5 : 5.5,
@@ -506,15 +515,15 @@ export default function SubwayMap({
         `<div class="text-xs space-y-1 min-w-[200px]">
           <div class="font-bold text-sm text-zinc-100">${dock.name}</div>
           <div class="flex items-center justify-between pt-1">
-            <span class="text-slate-300">Working E-Bikes:</span>
+            <span class="text-slate-300">Working e-bikes:</span>
             <span class="font-bold" style="color:${fill}">${dock.ebikes}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-400">Total Bikes / Open Docks:</span>
+            <span class="text-slate-400">Total bikes and open docks:</span>
             <span class="text-slate-200">${dock.bikes} / ${dock.docks}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-400">Disabled Bikes Flagged:</span>
+            <span class="text-slate-400">Disabled bikes flagged:</span>
             <span class="${dock.disabled > 0 ? 'text-rose-400 font-semibold' : 'text-emerald-400'}">${dock.disabled}</span>
           </div>
         </div>`

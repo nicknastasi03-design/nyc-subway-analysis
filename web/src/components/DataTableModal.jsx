@@ -21,22 +21,22 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
   })
 
   const cols = [
-    { key: 'ttm_delays', label: 'TTM Delays' },
-    { key: 'otp_pct', label: 'Terminal OTP' },
-    { key: 'wait_assessment_pct', label: 'Wait Assess.' },
-    { key: 'infra_delays', label: 'Infra & Equip' },
-    { key: 'planned_row_delays', label: 'Track Downtime (ROW)' },
-    { key: 'ttm_major_incidents', label: 'Major Incidents' },
-    { key: 'police_medical_delays', label: 'Police/Med' },
+    { key: 'ttm_delays', label: 'Delayed trains' },
+    { key: 'otp_pct', label: 'Terminal on time' },
+    { key: 'wait_assessment_pct', label: 'Wait assessment' },
+    { key: 'infra_delays', label: 'Infrastructure and equipment' },
+    { key: 'planned_row_delays', label: 'Planned track work' },
+    { key: 'ttm_major_incidents', label: 'Major incidents' },
+    { key: 'police_medical_delays', label: 'Police and medical' },
   ]
 
   return (
-    <div className="fixed inset-0 z-[2000] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[2000] bg-slate-950/80 flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-zinc-100">NYC Subway Full Line Performance Breakdown</h2>
-            <p className="text-xs text-slate-400">Trailing 12 Months (Dec 2025 – Nov 2026) • Official MTA Open Data</p>
+            <h2 className="text-lg font-bold text-zinc-100">NYC Subway lines: full performance breakdown</h2>
+            <p className="text-xs text-slate-400">Trailing 12 months (Dec 2025 to Nov 2026) from official MTA open data</p>
           </div>
           <div className="flex items-center gap-3">
             <a
@@ -45,7 +45,7 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
             >
               <Download className="w-4 h-4" />
-              Download Full Excel (.xlsx)
+              Download full Excel (.xlsx)
             </a>
             <button
               onClick={onClose}
@@ -58,7 +58,7 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
 
         <div className="overflow-auto flex-1">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="sticky top-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 z-10">
+            <thead className="sticky top-0 bg-slate-900 border-b border-slate-800 z-10">
               <tr>
                 <th className="py-3 px-4 font-semibold text-slate-300">Line</th>
                 <th className="py-3 px-3 font-semibold text-slate-300">Division</th>
@@ -93,23 +93,17 @@ export default function DataTableModal({ lines, onClose, onSelectLine }) {
                     </div>
                   </td>
                   <td className="py-2.5 px-3 text-slate-400">{r.division}</td>
-                  <td className="py-2.5 px-3 font-semibold text-rose-300">{r.ttm_delays.toLocaleString()}</td>
+                  <td className="py-2.5 px-3 font-semibold text-zinc-100">{r.ttm_delays.toLocaleString()}</td>
                   <td className="py-2.5 px-3">
                     <span
-                      className={`px-2 py-0.5 rounded font-semibold ${
-                        r.otp_pct < 0.75
-                          ? 'bg-rose-500/20 text-rose-300'
-                          : r.otp_pct < 0.82
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-emerald-500/20 text-emerald-300'
-                      }`}
+                      className="font-semibold text-zinc-100"
                     >
                       {(r.otp_pct * 100).toFixed(1)}%
                     </span>
                   </td>
                   <td className="py-2.5 px-3 text-slate-300">{(r.wait_assessment_pct * 100).toFixed(1)}%</td>
                   <td className="py-2.5 px-3 text-slate-200">{r.infra_delays.toLocaleString()}</td>
-                  <td className="py-2.5 px-3 text-amber-300">{r.planned_row_delays.toLocaleString()}</td>
+                  <td className="py-2.5 px-3 text-slate-200">{r.planned_row_delays.toLocaleString()}</td>
                   <td className="py-2.5 px-3 text-slate-200">{r.ttm_major_incidents}</td>
                   <td className="py-2.5 px-3 text-slate-400">{r.police_medical_delays.toLocaleString()}</td>
                 </tr>

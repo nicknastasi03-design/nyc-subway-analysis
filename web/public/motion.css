@@ -1,0 +1,14 @@
+/* Motion only. Looks tune it with --m-* and --mark-*; no colours or shapes are set here.
+   Everything is inside no-preference, so reduced motion turns all of it off. */
+:root{--m-ease:cubic-bezier(.2,.8,.2,1);--m-fast:120ms;--m-mid:200ms;--m-slow:280ms;--m-press:2px;--m-rise:8px}
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .keys span,.nn-k{transition:transform var(--m-fast) var(--m-ease)}
+  .keys label:active span,.keys input:active+span,.nn-keys .nn-k:active{transform:translateY(var(--m-press))}
+  details[data-m][open]>:not(summary){animation:m-open var(--m-mid) var(--m-ease);transform-origin:var(--m-origin,top left)}
+  details.menu[open]>:not(summary){transform-origin:var(--m-origin,top right)}
+  ::view-transition-group(*){animation-duration:var(--m-slow);animation-timing-function:var(--m-ease)}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:var(--m-root,160ms)}
+  ::view-transition-old(nn-obj),::view-transition-new(nn-obj){width:100%;height:100%;object-fit:contain}
+}
+@keyframes m-open{from{opacity:0;transform:translateY(-4px) scale(.95)}}

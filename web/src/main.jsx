@@ -2,6 +2,8 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'leaflet/dist/leaflet.css'
 import './index.css'
+import './motion.css'
+import './motion.js'
 import NycNowBar from './components/NycNowBar.jsx'
 
 // Heavy code + 9.7 MB of MTA data load after first paint, in parallel.
@@ -23,19 +25,15 @@ function Root() {
       .catch(() => setError(true))
   }, [])
 
-  if (error) {
+  if (error || !state) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-zinc-300">
-        <p>Couldn't load the subway data.</p>
-        <button className="rounded border border-zinc-700 px-3 py-1.5" onClick={() => location.reload()}>Retry</button>
-      </div>
-    )
-  }
-  if (!state) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-zinc-400">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-700 border-t-rose-500" />
-        <p className="text-sm">Loading MTA data…</p>
+      <div className="nn-hero nn-wait" data-cat="transit">
+        <div className="nn-wrap">
+          <p className="nn-big">{error ? 'The subway did not load.' : 'Checking the MTA.'}</p>
+          <p className="nn-say">{error ? 'Check your connection and try again.' : 'Loading the map and line records.'}</p>
+          {error && <button type="button" className="nn-solid" onClick={() => location.reload()}>Try again</button>}
+          <img src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=1`} width="1200" height="1118" alt="" />
+        </div>
       </div>
     )
   }
@@ -46,8 +44,6 @@ function Root() {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <NycNowBar current="subway" />
-    <div style={{ height: 'calc(100% - 2.25rem)' }}>
-      <Root />
-    </div>
+    <Root />
   </StrictMode>,
 )

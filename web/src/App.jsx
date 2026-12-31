@@ -4,26 +4,15 @@ import {
   Award,
   Bike,
   Check,
-  ChevronDown,
   ChevronLeft,
-  ChevronUp,
   ChevronRight,
-  Clock,
-  Compass,
-  DollarSign,
   Download,
   Info,
-  LayoutGrid,
-  MapPin,
-  PanelRightClose,
-  PanelRightOpen,
   RefreshCw,
   Search,
   ShieldAlert,
   Star,
   Table2,
-  Train,
-  Users,
   Wrench,
 } from 'lucide-react'
 import AboutModal from './components/AboutModal'
@@ -37,32 +26,26 @@ import DataTableModal from './components/DataTableModal'
 // ~450 riders aboard per delayed train; ~12 min avg delay at ~$35/hr NYC median time value (~$7/rider-trip)
 const RIDERS_PER_TRAIN = 450
 
-// Phones + small tablets get the map-first layout with a draggable bottom sheet.
-const MOBILE_Q = '(max-width: 767px)'
-const isMobileNow = () => typeof window !== 'undefined' && !!window.matchMedia?.(MOBILE_Q).matches
-function useIsMobile() {
-  const [m, setM] = useState(isMobileNow)
-  useEffect(() => {
-    const mq = window.matchMedia(MOBILE_Q)
-    const on = () => setM(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  return m
+const LINE_KEYS = ['1', '2', '3', '4', '5', '6', '7', 'A', 'C', 'E', 'B', 'D', 'F', 'M', 'G', 'JZ', 'L', 'N', 'Q', 'R']
+const SHUTTLES = ['S 42nd', 'S Fkln', 'S Rock']
+const lineName = (l) => ({ JZ: 'J/Z', 'S 42nd': '42 St shuttle', 'S Fkln': 'Franklin Av shuttle', 'S Rock': 'Rockaway shuttle' })[l] || l
+const listNames = (ls) => ls.length < 2 ? ls.map(lineName).join('') : `${ls.slice(0, -1).map(lineName).join(', ')} and ${lineName(ls.at(-1))}`
+const PLACES = [
+  { id: 'alerts', label: 'Live' },
+  { id: 'line', label: 'Line' },
+  { id: 'safety', label: 'Safety' },
+  { id: 'bikes', label: 'Citi Bike' },
+  { id: 'passport', label: 'Passport' },
+  { id: 'data', label: 'Data' },
+  { id: 'fixes', label: 'Fixes' },
+]
+const sharedPlace = () => {
+  if (typeof window === 'undefined') return null
+  const wanted = new URLSearchParams(window.location.search).get('tab') || window.location.hash.slice(1)
+  return PLACES.some((p) => p.id === wanted) ? wanted : null
 }
-
-function useElementHeight(ref) {
-  const [h, setH] = useState(0)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setH(el.offsetHeight))
-    ro.observe(el)
-    setH(el.offsetHeight)
-    return () => ro.disconnect()
-  })
-  return h
-}
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const bringIntoView = (ref) => requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }))
 
 const SIBLING_APPS = [
   { href: 'https://nycnow.app/airport', label: 'Airport', desc: 'Fastest way to JFK / LGA / EWR', dot: 'bg-sky-400' },
@@ -115,18 +98,19 @@ const LINE_ALTERNATIVES = {
 function formatAlertEffect(effect, header = '') {
   const e = (effect || '').toUpperCase()
   if (e && e !== 'UNKNOWN' && e !== 'UNKNOWN_EFFECT' && e !== 'OTHER_EFFECT') {
-    return e.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    const words = e.toLowerCase().replace(/_/g, ' ')
+    return words.charAt(0).toUpperCase() + words.slice(1)
   }
   const h = header.toLowerCase()
   if (/police|nypd|investigation|unauthorized/.test(h)) return 'Police / NYPD'
   if (/medical|sick/.test(h)) return 'Medical'
-  if (/skip|no .* bound|bypass/.test(h)) return 'Skipped Stops'
+  if (/skip|no .* bound|bypass/.test(h)) return 'Skipped stops'
   if (/mechanical|brake|door/.test(h)) return 'Mechanical'
-  if (/signal/.test(h)) return 'Signal Issue'
-  if (/switch/.test(h)) return 'Switch Issue'
-  if (/local|express|reroute|via the/.test(h)) return 'Service Change'
+  if (/signal/.test(h)) return 'Signal issue'
+  if (/switch/.test(h)) return 'Switch issue'
+  if (/local|express|reroute|via the/.test(h)) return 'Service change'
   if (/delay|slower/.test(h)) return 'Delays'
-  return 'Service Alert'
+  return 'Service alert'
 }
 
 function normalizeStationText(s) {
@@ -172,48 +156,48 @@ function getCommuterVerdict(otp, alertCount) {
   if (alertCount === null) {
     return {
       status: 'Live alerts not loaded',
-      tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      tone: '',
       advice: `This line ran on time ${Math.round(otp * 100)}% of the time over 12 months. Check the MTA for delays right now.`,
     }
   }
   if (alertCount > 0 && otp < 0.78) {
     return {
-      status: 'Expect Delays — Leave Early',
-      tone: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
-      advice: `There ${alertCount === 1 ? 'is 1 active alert' : `are ${alertCount} active alerts`} right now, and this line only runs on time ${Math.round(otp * 100)}% of the time. Budget +10–15 min extra.`,
+      status: 'Expect delays, leave early',
+      tone: 'is-warn',
+      advice: `There ${alertCount === 1 ? 'is 1 active alert' : `are ${alertCount} active alerts`} right now, and this line only runs on time ${Math.round(otp * 100)}% of the time. Budget 10 to 15 minutes extra.`,
     }
   }
   if (alertCount > 0) {
     return {
-      status: 'Active Service Alert',
-      tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      status: 'Active service alert',
+      tone: 'is-warn',
       advice: `${alertCount} active MTA alert${alertCount > 1 ? 's' : ''} right now. Check the Live tab before heading down to the platform.`,
     }
   }
   if (otp < 0.76) {
     return {
-      status: 'Chronically Slow Line',
-      tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      status: 'Chronically slow line',
+      tone: '',
       advice: `No active alerts right now, but historically ~${Math.round((1 - otp) * 100)}% of trips are delayed. Budget +8 min on tight commutes.`,
     }
   }
   return {
-    status: 'Good to Ride',
-    tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+    status: 'Good to ride',
+    tone: '',
     advice: `No active alerts right now and solid ${Math.round(otp * 100)}% on-time reliability.`,
   }
 }
 
 function getCommuterGrade(otp) {
-  if (otp >= 0.90) return { grade: 'A', color: 'bg-emerald-500 text-zinc-950' }
-  if (otp >= 0.84) return { grade: 'B', color: 'bg-lime-400 text-zinc-950' }
-  if (otp >= 0.78) return { grade: 'C', color: 'bg-amber-400 text-zinc-950' }
-  if (otp >= 0.73) return { grade: 'D', color: 'bg-orange-500 text-zinc-950' }
-  return { grade: 'F', color: 'bg-rose-500 text-white' }
+  if (otp >= 0.90) return 'A'
+  if (otp >= 0.84) return 'B'
+  if (otp >= 0.78) return 'C'
+  if (otp >= 0.73) return 'D'
+  return 'F'
 }
 
 // Time-based count-up (never scroll-scrubbed; skipped for reduced motion).
-function useCountUp(target, ms = 900) {
+function useCountUp(target, ms = 300) {
   const [val, setVal] = useState(target)
   const from = useRef(0)
   useEffect(() => {
@@ -253,14 +237,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       return null
     }
   })
-  const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const p = new URLSearchParams(window.location.search).get('tab')
-      if (p === 'bikes' || window.location.hash === '#bikes') return 'bikes'
-    }
-    return 'alerts'
-  }) // 'alerts' | 'bikes' | 'line' | 'safety' | 'passport' | 'fixes' | 'data'
-  const [layersMenuOpen, setLayersMenuOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState(() => sharedPlace() || 'alerts')
   const [mapMode, setMapMode] = useState('delays') // 'delays' | 'downtime' | 'otp' | 'safety' | 'official'
   const [showStations, setShowStations] = useState(true)
   const [fixPinsChoice, setShowFixes] = useState(null) // null: pins show on the Fixes tab only
@@ -269,19 +246,10 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const [trainWarnings, setTrainWarnings] = useState([])
   const [trainsUpdated, setTrainsUpdated] = useState('')
   const showFixes = fixPinsChoice ?? activeTab === 'fixes'
-  const isMobile = useIsMobile()
-  // Desktop: side panel open by default. Mobile: sheet starts collapsed (peek) so the map is usable.
-  const [drawerOpen, setDrawerOpen] = useState(() => !isMobileNow())
-  const [sheetFull, setSheetFull] = useState(false)
-  const [appsMenuOpen, setAppsMenuOpen] = useState(false)
-  const [dragH, setDragH] = useState(null)
-  const [vh, setVh] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
+  const topRef = useRef(null)
+  const mapSecRef = useRef(null)
   const sheetRef = useRef(null)
-  const sheetHeadRef = useRef(null)
-  const mobileTopRef = useRef(null)
-  const stripRef = useRef(null)
-  const dragRef = useRef(null)
-  const justDraggedRef = useRef(false)
+  const pickedRef = useRef(null)
   const [activeFixes, setActiveFixes] = useState({})
   const [showTableModal, setShowTableModal] = useState(false)
   const [dataSort, setDataSort] = useState('ttm_delays')
@@ -319,12 +287,6 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     }
   }, [passport])
 
-  // Opening a panel closes any menu left open over the map.
-  useEffect(() => {
-    setLayersMenuOpen(false)
-    setAppsMenuOpen(false)
-  }, [activeTab])
-
   useEffect(() => {
     if (activeTab === 'bikes' && !passport.exploredBikes) {
       setPassport((p) => ({ ...p, exploredBikes: true }))
@@ -342,9 +304,9 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     const tiers = [
       { level: 1, title: 'Tourist', min: 0, next: 100 },
       { level: 2, title: 'Straphanger', min: 100, next: 300 },
-      { level: 3, title: 'Express Rider', min: 300, next: 650 },
-      { level: 4, title: 'Borough Boss', min: 650, next: 1200 },
-      { level: 5, title: 'Transit Mayor', min: 1200, next: 1200 },
+      { level: 3, title: 'Express rider', min: 300, next: 650 },
+      { level: 4, title: 'Borough boss', min: 650, next: 1200 },
+      { level: 5, title: 'Transit mayor', min: 1200, next: 1200 },
     ]
     const current = [...tiers].reverse().find((t) => xp >= t.min) || tiers[0]
     const pct =
@@ -353,12 +315,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         : Math.min(100, Math.round(((xp - current.min) / (current.next - current.min)) * 100))
     const visitedSet = new Set(passport.visitedStations || [])
     const badges = [
-      { id: 'first', label: 'First Stamp', unlocked: visitedSet.size >= 1 },
-      { id: 'lines', label: 'Line Scout (3+)', unlocked: (passport.checkedLines?.length || 0) >= 3 },
-      { id: 'bikes', label: 'E-Bike Pro', unlocked: !!passport.exploredBikes },
-      { id: 'safety', label: 'Safety Spotter', unlocked: !!passport.exploredSafety },
-      { id: 'explorer', label: '10 Stations', unlocked: visitedSet.size >= 10 },
-      { id: 'legend', label: '25 Stations', unlocked: visitedSet.size >= 25 },
+      { id: 'first', label: 'First stamp', unlocked: visitedSet.size >= 1 },
+      { id: 'lines', label: 'Line scout (3+)', unlocked: (passport.checkedLines?.length || 0) >= 3 },
+      { id: 'bikes', label: 'E-bike pro', unlocked: !!passport.exploredBikes },
+      { id: 'safety', label: 'Safety spotter', unlocked: !!passport.exploredSafety },
+      { id: 'explorer', label: '10 stations', unlocked: visitedSet.size >= 10 },
+      { id: 'legend', label: '25 stations', unlocked: visitedSet.size >= 25 },
     ]
     return { xp, current, pct, visitedSet, badges }
   }, [passport])
@@ -414,7 +376,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       simOnTime += l.sched_trips * newOtp
 
       perLineSim[l.line] = {
-        simDelays,
+        simDelays: newDelays,
         delaysSaved: l.ttm_delays - newDelays,
         simOtp: newOtp,
       }
@@ -449,7 +411,6 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     if (line) {
       setSelectedStation((st) => (st && !lineKeys(st).includes(line) ? null : st))
       setActiveTab('line')
-      setDrawerOpen(true)
       setPassport((prev) => {
         const list = prev.checkedLines || []
         return list.includes(line) ? prev : { ...prev, checkedLines: [...list, line] }
@@ -460,7 +421,6 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
   const handleSelectFix = useCallback((fx) => {
     setSelectedFix(fx)
     setActiveTab('fixes')
-    setDrawerOpen(true)
   }, [])
 
   const toggleFix = (id) => {
@@ -487,7 +447,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       if (!res.ok) throw new Error('Feed error')
       setLiveAlerts(activeAlerts(await res.json()))
       setAlertsState('ok')
-      setAlertsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
+      setAlertsUpdated(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }))
     } catch {
       setLiveAlerts([])
       setAlertsState('error')
@@ -550,6 +510,15 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       .slice(0, 7)
   }, [stationQuery])
 
+  const onSelectBikeDock = useCallback((dock) => setSelectedBikeDock(dock), [])
+  const onSelectAlert = useCallback((pin) => {
+    const match = liveAlerts.find((a, idx) => (a.id || `alert-${idx}`) === pin.alertId)
+    if (match) {
+      setSelectedAlert({ ...match, id: pin.alertId })
+      setActiveTab('alerts')
+    }
+  }, [liveAlerts])
+
   const stepFixTour = (dir) => {
     const idx = subwayData.novel_fixes.findIndex((f) => f.id === selectedFix?.id)
     const nextIdx = (idx + dir + subwayData.novel_fixes.length) % subwayData.novel_fixes.length
@@ -588,7 +557,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         if (active && Array.isArray(d.trains)) {
           setLiveTrains(d.trains)
           setTrainWarnings(d.warnings || [])
-          setTrainsUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
+          setTrainsUpdated(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }))
         }
       } catch {
         // ignore transient network errors
@@ -681,7 +650,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       }
       if (list.length) {
         setBikeDocks(list)
-        setBikesUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))
+        setBikesUpdated(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }))
         setBikesFailed(false)
       } else {
         setBikesFailed(true)
@@ -760,7 +729,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       const raw = 7.7 - policePenalty + otpBonus + adaBonus + hubBonus - livePenalty
       const safetyScore = Number(Math.max(1.5, Math.min(9.9, raw)).toFixed(1))
       const safetyLabel =
-        safetyScore >= 8.0 ? 'High Safety' : safetyScore >= 6.2 ? 'Moderate' : 'Watchlist'
+        safetyScore >= 8.0 ? 'High safety' : safetyScore >= 6.2 ? 'Moderate' : 'Watchlist'
 
       return {
         ...st,
@@ -788,602 +757,259 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // ---- Mobile bottom sheet: peek / half / full ----
+  // A link such as #bikes or ?tab=safety opens that place. It runs after the data and map are up.
   useEffect(() => {
-    const on = () => setVh(window.innerHeight)
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
+    if (sharedPlace()) bringIntoView(sheetRef)
+    const onHash = () => { const p = sharedPlace(); if (p) { setActiveTab(p); bringIntoView(sheetRef) } }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  const sheetHeadH = useElementHeight(sheetHeadRef)
-  const mobileTopH = useElementHeight(mobileTopRef)
-  const stripH = useElementHeight(stripRef)
-  const sheetH = useElementHeight(sheetRef)
-  const sheetSnap = !drawerOpen ? 'peek' : sheetFull ? 'full' : 'half'
-  const snapPx = {
-    peek: sheetHeadH,
-    half: Math.round(vh * 0.5),
-    full: Math.max(Math.round(vh * 0.5), vh - mobileTopH - 16),
-  }
-  const applySnap = (s) => {
-    setDrawerOpen(s !== 'peek')
-    setSheetFull(s === 'full')
-  }
-  const cycleSnap = () => applySnap(sheetSnap === 'peek' ? 'half' : sheetSnap === 'half' ? 'full' : 'peek')
-  const onHandleDown = (e) => {
-    dragRef.current = { y: e.clientY, h: sheetRef.current?.offsetHeight || 0, moved: false, last: null }
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-  }
-  const onHandleMove = (e) => {
-    const d = dragRef.current
-    if (!d) return
-    const dy = d.y - e.clientY
-    if (Math.abs(dy) > 6) d.moved = true
-    if (!d.moved) return
-    d.last = Math.min(snapPx.full, Math.max(snapPx.peek, d.h + dy))
-    setDragH(d.last)
-  }
-  const onHandleUp = () => {
-    const d = dragRef.current
-    dragRef.current = null
-    if (!d || !d.moved || d.last == null) return
-    justDraggedRef.current = true
-    const dir = d.last - d.h
-    // Nearest snap, nudged in the drag direction so short flicks still move a step.
-    const biased = d.last + Math.sign(dir) * 60
-    const best = Object.entries(snapPx).reduce((a, b) => (Math.abs(b[1] - biased) < Math.abs(a[1] - biased) ? b : a))[0]
-    setDragH(null)
-    applySnap(best)
-  }
-  const onHandleClick = () => {
-    if (justDraggedRef.current) { justDraggedRef.current = false; return }
-    cycleSnap()
-  }
-  const sheetHeightCss =
-    dragH != null ? `${dragH}px`
-      : sheetSnap === 'peek' ? `calc(${sheetHeadH}px + env(safe-area-inset-bottom))`
-      : `${snapPx[sheetSnap]}px`
+  useEffect(() => { if (selectedAlert) bringIntoView(pickedRef) }, [selectedAlert])
 
-  const layersMenu = (pos) => (
-            <div className={`${pos} rounded-xl bg-[var(--nn-surface)]/98 border border-zinc-700 shadow-2xl p-2 space-y-1 z-[1100]`}>
-              <div className="px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-500">
-                Extra Map Modes
-              </div>
-              {[
-                { id: 'downtime', label: 'Track Work' },
-                { id: 'otp', label: 'Least On-Time' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    setMapMode(m.id)
-                    setLayersMenuOpen(false)
-                  }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
-                    mapMode === m.id ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-zinc-800'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-
-              <div className="h-px bg-zinc-800 my-1" />
-              <div className="px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-500">
-                Map Layers
-              </div>
-              <button
-                onClick={() => setShowTrains(!showTrains)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Train className="w-3.5 h-3.5 text-emerald-400" />
-                  Live Trains {liveTrains.length > 0 ? `(${liveTrains.length})` : ''}
-                </span>
-                <span className="text-[0.625rem] text-zinc-400">{showTrains ? 'On' : 'Off'}</span>
-              </button>
-              <button
-                onClick={() => setShowStations(!showStations)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                  Stations
-                </span>
-                <span className="text-[0.625rem] text-zinc-400">{showStations ? 'On' : 'Off'}</span>
-              </button>
-              <button
-                onClick={() => setShowFixes(!showFixes)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5 text-amber-400" />
-                  Fix Pins
-                </span>
-                <span className="text-[0.625rem] text-zinc-400">{showFixes ? 'On' : 'Off'}</span>
-              </button>
-
-              <div className="h-px bg-zinc-800 my-1" />
-              <button
-                onClick={() => {
-                  setShowTableModal(true)
-                  setLayersMenuOpen(false)
-                }}
-                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <Table2 className="w-3.5 h-3.5" />
-                Full Data Table
-              </button>
-              <a
-                href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`}
-                download="NYC_Subway_System_Breakdown_2026.xlsx"
-                className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 hover:bg-zinc-800"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Download Excel
-              </a>
-            </div>
-  )
   const openStationLine = (st) => {
     const line = lineKeys(st).find((k) => lineStatsMap[k])
     if (line && activeTab !== 'bikes') handleSelectLine(line)
+    bringIntoView(mapSecRef)
   }
+  const openPlace = (id) => { setActiveTab(id); bringIntoView(sheetRef) }
+  const goLine = (line) => { handleSelectLine(line); bringIntoView(sheetRef) }
   // "All" clears the line. The Line tab needs one, so it hands over to the citywide Live list.
   const showAllLines = () => {
     setSelectedLine(null)
     if (activeTab === 'line') setActiveTab('alerts')
   }
-  const stationFinder = (mobile) => (
-        <div className={mobile ? 'relative' : 'pointer-events-auto relative shrink-0'}>
-          <div className={`flex items-center gap-1.5 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl px-3 ${mobile ? 'h-11' : 'h-12'} nn-find focus-within:border-zinc-500 transition-colors`}>
-            <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            <input
-              type="text"
-              value={stationQuery}
-              onChange={(e) => setStationQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') { setStationQuery(''); e.currentTarget.blur() }
-                if (e.key === 'Enter' && filteredStations[0]) {
-                  const st = filteredStations[0]
-                  setSelectedStation(st); setStationQuery('')
-                  openStationLine(st)
-                }
-              }}
-              id="station-search"
-              aria-label="Find your station"
-              placeholder={mobile ? 'Find your station' : 'Find your station  /'}
-              className={mobile ? 'bg-transparent text-base text-zinc-100 placeholder-zinc-500 outline-none w-full min-w-0' : 'bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none w-36'}
-            />
-            {stationQuery && (
-              <button onClick={() => setStationQuery('')} aria-label="Clear search" className={mobile ? 'w-9 h-9 -mr-1.5 text-zinc-400 text-lg leading-none' : 'text-zinc-500 hover:text-zinc-100 text-sm leading-none'}>×</button>
-            )}
-          </div>
-          {filteredStations.length > 0 && (
-            <div className={mobile ? 'mt-1.5 max-h-[40dvh] overflow-y-auto bg-[var(--nn-surface)] border border-zinc-700 rounded-xl' : 'absolute bottom-14 left-0 w-64 bg-[var(--nn-surface)] border border-zinc-700 rounded-xl shadow-2xl overflow-hidden z-50'}>
-              {filteredStations.map((st) => (
-                <button
-                  key={st.id}
-                  onClick={() => {
-                    setSelectedStation(st)
-                    setStationQuery('')
-                    openStationLine(st)
-                  }}
-                  className={`w-full text-left px-3 ${mobile ? 'min-h-11 text-sm' : 'py-2 text-xs'} hover:bg-zinc-800 flex items-center justify-between gap-2 cursor-pointer border-b border-zinc-800/60 last:border-0`}
-                >
-                  <span className="text-zinc-100 font-medium truncate">{st.name}</span>
-                  <span className="text-[0.625rem] text-zinc-400 shrink-0">{st.routes.join(' ')}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-  )
-  const lineButtons = (mobile) => (
-    <>
-          {myCommute && (
+  const stationFinder = () => (
+    <div className="nn-find">
+      <div className="nn-find-box">
+        <Search className="w-5 h-5 shrink-0" aria-hidden="true" />
+        <input
+          type="text"
+          value={stationQuery}
+          onChange={(e) => setStationQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { setStationQuery(''); e.currentTarget.blur() }
+            if (e.key === 'Enter' && filteredStations[0]) {
+              const st = filteredStations[0]
+              setSelectedStation(st); setStationQuery(''); e.currentTarget.blur()
+              openStationLine(st)
+            }
+          }}
+          id="station-search"
+          aria-label="Find your station"
+          placeholder="Find your station"
+          autoComplete="off"
+        />
+        {stationQuery && (
+          <button type="button" onClick={() => setStationQuery('')} aria-label="Clear search" className="nn-clear">×</button>
+        )}
+      </div>
+      {stationQuery.trim().length > 1 && (
+        <div className="nn-results">
+          {filteredStations.length === 0 && <p>No station by that name.</p>}
+          {filteredStations.map((st) => (
             <button
-              onClick={loadMyCommute}
-              className={`${mobile ? 'h-9 px-3' : 'px-2.5 py-1'} rounded-lg text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 inline-flex items-center gap-1 shrink-0 transition cursor-pointer`}
-              title={myCommute.station ? `${myCommute.line} at ${myCommute.station.name}` : `${myCommute.line} Train`}
+              type="button"
+              key={st.id}
+              onClick={() => { setSelectedStation(st); setStationQuery(''); openStationLine(st) }}
             >
-              <Star className="w-3 h-3" fill="currentColor" />
-              My {myCommute.line}
+              <span>{st.name}</span>
+              <span className="nn-res-lines">{st.routes.map((r) => <SubwayBullet key={r} line={r} size="md" />)}</span>
             </button>
-          )}
-          <button
-            onClick={showAllLines}
-            className={`nn-k ${mobile ? 'h-10 px-3.5' : 'h-10 px-4'} shrink-0 ${!selectedLine ? 'is-on' : ''}`}
-          >
-            All
-          </button>
-          {['1','2','3','4','5','6','7','A','C','E','B','D','F','M','G','JZ','L','N','Q','R'].map((l) => (
-            <SubwayBullet
-              key={l}
-              line={l}
-              size={mobile ? 'touch' : 'deck'}
-              active={selectedLine === l}
-              onClick={() => handleSelectLine(l)}
-              title={`${l} Train (${lineStatsMap[l]?.ttm_delays.toLocaleString()} delays)`}
-            />
           ))}
-    </>
+        </div>
+      )}
+    </div>
   )
+
+  // ---- The answer at the top, from the alerts in effect right now ----
+  const isDelay = (a) => /delay/i.test(a.effect)
+  const delayed = alertsState === 'ok'
+    ? [...LINE_KEYS, ...SHUTTLES].filter((l) => liveAlerts.some((a) => isDelay(a) && lineHasAlert(a, l)))
+    : []
+  const checked = alertsState === 'ok' ? ` Checked ${alertsUpdated}.` : ''
+  const near = selectedStation && selectedLine && lineKeys(selectedStation).includes(selectedLine) ? `Near ${selectedStation.name}. ` : ''
+  let big, say
+  if (alertsState === 'loading') {
+    big = 'Checking the MTA.'
+    say = 'Live alerts are on the way.'
+  } else if (alertsState === 'error') {
+    big = 'MTA alerts did not load.'
+    say = 'Check mta.info before you go. The map and the line records still work.'
+  } else if (selectedLine) {
+    const mine = liveAlerts.filter((a) => lineHasAlert(a, selectedLine))
+    const late = mine.some(isDelay)
+    big = late ? `Delays on the ${lineName(selectedLine)}.` : `No delays on the ${lineName(selectedLine)}.`
+    say = `${near}${mine.length ? `${mine.length} MTA alert${mine.length === 1 ? '' : 's'} on this line, planned work included.` : 'No alerts posted for this line.'}${checked}`
+  } else {
+    big = delayed.length ? `${delayed.length} line${delayed.length === 1 ? ' has' : 's have'} delays.` : 'No delays posted.'
+    say = delayed.length
+      ? `On the ${listNames(delayed)}.${checked}`
+      : `${liveAlerts.length} other MTA notice${liveAlerts.length === 1 ? '' : 's'}, planned work included.${checked}`
+  }
 
   const ridersShown = useCountUp(simulation.dailyRidersLate)
   const costShown = useCountUp(simulation.dailyCost)
 
   const openCitiBikeTab = () => {
-    setActiveTab('bikes')
-    setDrawerOpen(true)
-    if (isMobile && sheetSnap === 'peek') applySnap('half')
+    openPlace('bikes')
   }
 
   return (
-    <div
-      className={`relative w-screen h-[calc(100dvh-3rem-1px)] bg-[var(--nn-bg)] text-zinc-100 overflow-hidden overflow-x-hidden select-none ${isMobile ? 'is-mobile' : drawerOpen ? 'nn-console drawer-open' : 'nn-console'} ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}
-      style={{ '--sheet-h': `${isMobile ? sheetH : 0}px`, '--strip-h': `${stripH || 84}px` }}
-    >
-      {/* FULLSCREEN INTERACTIVE MAP */}
-      <div className="nn-screen">
-      <SubwayMap
-        geojson={parsedGeojson}
-        stations={stationsData}
-        lineStatsMap={lineStatsMap}
-        novelFixes={subwayData.novel_fixes}
-        activeFixes={activeFixes}
-        selectedLine={selectedLine}
-        selectedFix={selectedFix}
-        selectedStation={selectedStation}
-        resetViewTick={resetViewTick}
-        topInset={isMobile ? mobileTopH : 0}
-        bottomInset={isMobile ? sheetH : 0}
-        mapMode={mapMode}
-        showStations={showStations}
-        showFixes={showFixes}
-        liveTrains={liveTrains}
-        showTrains={showTrains}
-        liveAlertPins={liveAlertPins}
-        selectedAlert={selectedAlert}
-        stationSafetyMap={stationSafetyMap}
-        bikeDocks={nearbyBikeDocks}
-        showBikeDocks={activeTab === 'bikes'}
-        selectedBikeDock={selectedBikeDock}
-        bikeCenter={bikeCenter}
-        onSelectLine={handleSelectLine}
-        onSelectFix={handleSelectFix}
-        onSelectBikeDock={(dock) => setSelectedBikeDock(dock)}
-        onSelectAlert={(pin) => {
-          const match = liveAlerts.find((a, idx) => (a.id || `alert-${idx}`) === pin.alertId)
-          if (match) {
-            setSelectedAlert({ ...match, id: pin.alertId })
-            setActiveTab('alerts')
-            setDrawerOpen(true)
-          }
-        }}
-      />
-      </div>
-
-      {/* MOBILE TOP BAR: title row + scrollable map-mode pills */}
-      {isMobile && (
-        <header ref={mobileTopRef} className="fx-rise absolute top-0 left-0 right-0 z-[1001] px-2.5 pb-2 pointer-events-auto bg-[var(--nn-bg)] border-b border-zinc-700">
-          <div className="pointer-events-auto relative z-20 flex items-center gap-1 h-12 pl-1.5">
-            <span className="fx-live w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-            <h1 className="ml-1.5 text-[0.8125rem] font-bold tracking-tight text-zinc-100 truncate min-w-0">NYC Subway App</h1>
-            <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="w-9 h-11 shrink-0 inline-flex items-center justify-center text-zinc-400"><Info className="w-4 h-4" /></button>
-            <button
-              type="button"
-              onClick={() => { setActiveTab('passport'); applySnap('half') }}
-              title="Open your NYC Commuter Passport & Level"
-              className="ml-auto shrink-0 h-11 px-1 inline-flex items-center"
-            >
-              <span className="h-8 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 text-[0.6875rem] font-semibold text-emerald-300 tabular-nums">
-                <Award className="w-3 h-3" />
-                Lv {passportStats.current.level}
-              </span>
-            </button>
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => { setAppsMenuOpen((v) => !v); setLayersMenuOpen(false) }}
-                aria-expanded={appsMenuOpen}
-                aria-haspopup="menu"
-                className="h-11 px-2.5 inline-flex items-center gap-1 rounded-lg text-xs font-semibold text-zinc-200"
-              >
-                <LayoutGrid className="w-3.5 h-3.5" /> Apps <ChevronDown className={`w-3.5 h-3.5 transition ${appsMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {appsMenuOpen && (
-                <div role="menu" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-20px))] rounded-xl bg-[var(--nn-surface)] border border-zinc-700 shadow-2xl p-1.5 z-[1100]">
-                  <div className="px-2.5 py-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-500">More NYC tools</div>
-                  {SIBLING_APPS.map((a) => (
-                    <a key={a.href} role="menuitem" href={a.href} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 min-h-12 px-2.5 py-1.5 rounded-lg hover:bg-zinc-800 active:bg-zinc-800">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${a.dot}`} />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-zinc-100">{a.label}</span>
-                        <span className="block text-[0.6875rem] text-zinc-400 truncate">{a.desc}</span>
-                      </span>
-                      <ArrowUpRight className="ml-auto w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                    </a>
-                  ))}
-                </div>
+    <div className={`nn-app ${activeTab === 'bikes' ? 'bike-map-theme' : ''}`}>
+      <header ref={topRef} className="nn-hero" data-cat="transit">
+        <div className="nn-wrap nn-hero-in">
+          <div className="nn-answer">
+            <div className="nn-h">
+              <h1>NYC Subway App: live map and delays</h1>
+              <button type="button" onClick={() => setShowAbout(true)} aria-label="About and data sources"><Info className="w-5 h-5" /></button>
+            </div>
+            <div data-motion-read aria-live="polite">
+              <p className={`nn-big ${big.length > 20 ? 'is-long' : ''}`}>{big}</p>
+              <p className="nn-say">{say}</p>
+            </div>
+            <div className="nn-acts">
+              {alertsState === 'error' ? (
+                <button type="button" className="nn-solid" onClick={refreshLiveAlerts} disabled={alertsLoading}>Try again</button>
+              ) : (
+                <button type="button" className="nn-solid" onClick={() => openPlace(selectedLine ? 'line' : 'alerts')}>
+                  {selectedLine ? `See the ${lineName(selectedLine)} report` : 'Read the alerts'}
+                </button>
+              )}
+              {myCommute && (
+                <button type="button" className="nn-soft" onClick={() => { loadMyCommute(); }} title={myCommute.station ? `${lineName(myCommute.line)} at ${myCommute.station.name}` : `${lineName(myCommute.line)} train`}>
+                  <Star className="w-4 h-4" fill="currentColor" /> My {lineName(myCommute.line)}
+                </button>
               )}
             </div>
           </div>
 
-          <div className="pointer-events-auto relative z-10">
-            <div className="nn-keys no-scrollbar flex items-center overflow-x-auto">
-              {[
-                { id: 'delays', label: 'Delays' },
-                { id: 'safety', label: 'Safety' },
-                { id: 'official', label: 'Lines' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
-                  aria-pressed={activeTab !== 'bikes' && mapMode === m.id}
-                  className={`nn-k grow h-11 px-3 ${activeTab !== 'bikes' && mapMode === m.id ? 'is-on' : ''}`}
-                >
-                  {m.label}
-                </button>
+          <div className="nn-obj">
+            <img data-motion-object src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=1`} width="1200" height="1118" alt="" />
+          </div>
+
+          <div className="nn-controls">
+            {stationFinder()}
+            <div className="nn-lines" role="group" aria-label="Choose a line">
+              {LINE_KEYS.map((l) => (
+                <SubwayBullet
+                  key={l}
+                  line={l}
+                  size="key"
+                  active={selectedLine === l}
+                  flag={delayed.includes(l)}
+                  onClick={() => handleSelectLine(l)}
+                  title={`${lineName(l)} train, ${delayed.includes(l) ? 'delays now, ' : ''}${lineStatsMap[l]?.ttm_delays.toLocaleString()} delayed trains in 12 months`}
+                />
               ))}
-              <button
-                type="button"
-                onClick={openCitiBikeTab}
-                aria-pressed={activeTab === 'bikes'}
-                className={`nn-k grow h-11 px-3 whitespace-nowrap ${activeTab === 'bikes' ? 'is-on' : ''}`}
-              >
-                <Bike className="w-3.5 h-3.5" />
-                Citi Bike
-              </button>
-              <button
-                type="button"
-                onClick={() => { setLayersMenuOpen((v) => !v); setAppsMenuOpen(false) }}
-                aria-expanded={layersMenuOpen}
-                className={`nn-k grow h-11 px-3 ${['downtime', 'otp'].includes(mapMode) || layersMenuOpen ? 'is-on' : ''}`}
-              >
-                Layers <ChevronDown className={`w-3.5 h-3.5 transition ${layersMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-              <button
-                onClick={() => setResetViewTick((t) => t + 1)}
-                aria-label="Recenter map on NYC"
-                className="nn-k shrink-0 h-11 w-11"
-              >
-                <Compass className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={showAllLines} aria-pressed={!selectedLine} className="nn-all">All</button>
             </div>
-            {layersMenuOpen && layersMenu('absolute left-0 top-full mt-2 w-60 max-w-[calc(100vw-20px)] [&_button]:min-h-11 [&_a]:min-h-11 [&_button]:text-sm [&_a]:text-sm')}
-          </div>
-        </header>
-      )}
-      {(appsMenuOpen || (isMobile && layersMenuOpen)) && (
-        <div className="absolute inset-0 z-[1000]" aria-hidden="true" onClick={() => { setAppsMenuOpen(false); setLayersMenuOpen(false) }} />
-      )}
-
-      {/* TOP STRIP: name, live readout, passport */}
-      {!isMobile && (
-      <header ref={stripRef} className="nn-strip">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}caps/subway.webp?v=1`} width="800" height="800" alt="" className="nn-emblem" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1 className="nn-title">NYC Subway App: live map and delays</h1>
-              <button onClick={() => setShowAbout(true)} aria-label="About and data sources" className="grid h-9 w-9 shrink-0 place-items-center text-zinc-400 hover:text-zinc-100 cursor-pointer"><Info className="w-4 h-4" /></button>
-            </div>
-            <p className="nn-sub"><span>MTA data, Dec 2025 to Nov 2026.</span> <a href="https://nycsubway.app/lines">Lines ranked</a>. <span className="nn-also">See also{' '}
-              <a href="https://nycnow.app/pitstop" target="_blank" rel="noreferrer" title="Open bathrooms and LinkNYC Wi-Fi">Pitstop</a>{', '}
-              <a href="https://nycnow.app/food" target="_blank" rel="noreferrer" title="Restaurant health inspections">FoodSafe</a>{', '}
-              <a href="https://nycnow.app/airport" target="_blank" rel="noreferrer" title="Fastest way to JFK, LGA and EWR">Airport</a>{', '}
-              <a href="https://nycnow.app/crowd" target="_blank" rel="noreferrer" title="Street fairs, parades and closures today">Crowds</a>{' and '}
-              <a href="https://www.checkmyblock.me" target="_blank" rel="noreferrer" title="Look up a block before you sign a lease">CheckMyBlock</a>.</span></p>
           </div>
         </div>
-        <dl className="nn-lcd" aria-label="Citywide impact">
-          <div><dt>Riders late a day</dt><dd>
-                ~{fmtCompact(ridersShown)}
-                {simulation.delaysSaved > 0 && (
-                  <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
-                    (-{fmtCompact((simulation.delaysSaved / 365) * RIDERS_PER_TRAIN)})
-                  </span>
-                )}
-          </dd></div>
-          <div><dt>Lost time a day</dt><dd>
-                ~{fmtMoney(costShown)}
-                {simulation.annualMoneySaved > 0 && (
-                  <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
-                    (Saves {fmtMoney(simulation.annualMoneySaved)}/yr)
-                  </span>
-                )}
-          </dd></div>
-          <div><dt>On-time rate</dt><dd>
-                {(simulation.simOtp * 100).toFixed(1)}%
-                {simulation.enabledCount > 0 && (
-                  <span className="ml-1.5 text-[0.6875rem] text-emerald-400 font-semibold">
-                    (+{((simulation.simOtp - simulation.baseOtp) * 100).toFixed(1)}%)
-                  </span>
-                )}
-          </dd></div>
-        </dl>
-        <button
-          type="button"
-          onClick={() => { setActiveTab('passport'); setDrawerOpen(true) }}
-          title="Open your NYC Commuter Passport and level"
-          className="nn-k h-12 px-4 shrink-0"
-        >
-          <Award className="w-4 h-4" />
-          <span className="tabular-nums">Lv {passportStats.current.level}, {passportStats.xp} XP</span>
-        </button>
       </header>
-      )}
 
-      {/* MAP KEYS: sit on the screen's top edge */}
-      {!isMobile && (
-        <div className="nn-keys nn-mapkeys">
-          {[
-            { id: 'delays', label: 'Delays' },
-            { id: 'safety', label: 'Safety' },
-            { id: 'official', label: 'Lines' },
-          ].map((m) => (
-            <button
-              key={m.id}
-              onClick={() => { setMapMode(m.id); if (activeTab === 'bikes') setActiveTab('alerts') }}
-              aria-pressed={activeTab !== 'bikes' && mapMode === m.id}
-              className={`nn-k h-10 px-3.5 ${activeTab !== 'bikes' && mapMode === m.id ? 'is-on' : ''}`}
+      <section ref={mapSecRef} className="nn-mapsec" aria-label="Subway map">
+        <div className="nn-wrap nn-mapbar">
+          <label className="nn-select">
+            <span>Map shows</span>
+            <select
+              value={activeTab === 'bikes' ? 'bikes' : mapMode}
+              onChange={(e) => {
+                if (e.target.value === 'bikes') { setActiveTab('bikes'); return }
+                setMapMode(e.target.value)
+                if (activeTab === 'bikes') setActiveTab('alerts')
+              }}
             >
-              {m.label}
+              <option value="delays">Delays by line</option>
+              <option value="safety">Safety</option>
+              <option value="official">Line colors</option>
+              <option value="downtime">Track work</option>
+              <option value="otp">Least on time</option>
+              <option value="bikes">Citi Bike docks</option>
+            </select>
+          </label>
+          <button type="button" className="nn-k nn-tool" onClick={() => setResetViewTick((t) => t + 1)}>Whole city</button>
+          <div className="nn-layers" role="group" aria-label="Map layers">
+            <button type="button" className="nn-check" aria-pressed={showTrains} onClick={() => setShowTrains(!showTrains)}>
+              <i aria-hidden="true">{showTrains && <Check className="w-4 h-4" />}</i>Trains{liveTrains.length > 0 ? ` (${liveTrains.length})` : ''}
             </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={openCitiBikeTab}
-            aria-pressed={activeTab === 'bikes'}
-            className={`nn-k h-10 px-3.5 ${activeTab === 'bikes' ? 'is-on' : ''}`}
-            title="Citi Bike docks near a station"
-          >
-            <Bike className="w-3.5 h-3.5" />
-            Citi Bike
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLayersMenuOpen((v) => !v)}
-            aria-expanded={layersMenuOpen}
-            className="nn-k h-10 px-3.5"
-          >
-            Layers &amp; Data
-            <ChevronDown className="w-3.5 h-3.5" />
-          </button>
-
-          {layersMenuOpen && layersMenu('absolute left-[21rem] top-full mt-2 w-56')}
-
-          <button
-            onClick={() => setResetViewTick((t) => t + 1)}
-            className="nn-k h-10 px-3.5"
-            title="Reset NYC Map View"
-          >
-            <Compass className="w-3.5 h-3.5" />
-            NYC
-          </button>
-
-          <button
-            onClick={() => setDrawerOpen(!drawerOpen)}
-            aria-label={drawerOpen ? 'Hide panel' : 'Show panel'}
-            className="nn-k h-10 px-3"
-            title={drawerOpen ? 'Hide panel' : 'Show panel'}
-          >
-            {drawerOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
-          </button>
+            <button type="button" className="nn-check" aria-pressed={showStations} onClick={() => setShowStations(!showStations)}>
+              <i aria-hidden="true">{showStations && <Check className="w-4 h-4" />}</i>Stations
+            </button>
+            <button type="button" className="nn-check" aria-pressed={showFixes} onClick={() => setShowFixes(!showFixes)}>
+              <i aria-hidden="true">{showFixes && <Check className="w-4 h-4" />}</i>Fix pins
+            </button>
+          </div>
         </div>
-      )}
-
-      {/* SIMPLE LEGEND */}
-      <div className="nn-legend absolute z-[1000] pointer-events-none hidden md:block">
-        <div className="pointer-events-auto rounded-lg bg-[var(--nn-surface)] px-3 py-2 text-[0.6875rem] text-zinc-300 space-y-1">
+        <div className="nn-screen">
+          <SubwayMap
+            geojson={parsedGeojson}
+            stations={stationsData}
+            lineStatsMap={lineStatsMap}
+            novelFixes={subwayData.novel_fixes}
+            activeFixes={activeFixes}
+            selectedLine={selectedLine}
+            selectedFix={selectedFix}
+            selectedStation={selectedStation}
+            resetViewTick={resetViewTick}
+            mapMode={mapMode}
+            showStations={showStations}
+            showFixes={showFixes}
+            liveTrains={liveTrains}
+            showTrains={showTrains}
+            liveAlertPins={liveAlertPins}
+            selectedAlert={selectedAlert}
+            stationSafetyMap={stationSafetyMap}
+            bikeDocks={nearbyBikeDocks}
+            showBikeDocks={activeTab === 'bikes'}
+            selectedBikeDock={selectedBikeDock}
+            bikeCenter={bikeCenter}
+            onSelectLine={handleSelectLine}
+            onSelectFix={handleSelectFix}
+            onSelectBikeDock={onSelectBikeDock}
+            onSelectAlert={onSelectAlert}
+          />
+        </div>
+        <div className="nn-wrap nn-legend">
           {activeTab === 'bikes' ? (
             <>
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-0.5 bg-emerald-400 rounded-full" /> Protected Lane
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-0.5 bg-sky-400 rounded-full" /> Striped Lane
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-0.5 bg-indigo-400 rounded-full" /> Shared
-                </span>
-              </div>
-              <div className="text-zinc-400">
-                Green has 2 or more e-bikes. Tap a lane or dock for details.
-              </div>
+              <span><i className="nn-sw" style={{ background: '#23a77c' }} />Protected lane</span>
+              <span><i className="nn-sw" style={{ background: '#2e7d9a' }} />Striped lane</span>
+              <span><i className="nn-sw" style={{ background: '#6b6fb5' }} />Shared</span>
+              <p>Green docks have 2 or more e-bikes. Tap a lane or dock for details.</p>
             </>
           ) : (
             <>
-              {mapMode !== 'official' ? (
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Fewer Delays
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Moderate
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Worst Delays
-                  </span>
-                </div>
-              ) : (
-                <div>Official MTA trunk colors</div>
+              {mapMode !== 'official' && (
+                <>
+                  <span><i className="nn-sw" style={{ background: '#23a77c' }} />Fewer delays</span>
+                  <span><i className="nn-sw" style={{ background: '#e6b800' }} />Moderate</span>
+                  <span><i className="nn-sw" style={{ background: '#b8352b' }} />Worst delays</span>
+                </>
               )}
-              <div className="text-zinc-400">
-                Tap a line to see its report{showFixes ? ' · numbered pins are fix ideas' : ''}
-              </div>
+              <p className="nn-touch">Move the map with two fingers. One finger scrolls the page.</p>
+              <p>{mapMode === 'official' ? 'Official MTA line colors. ' : ''}Tap a line to see its report.{showFixes ? ' Numbered pins are fix ideas.' : ''}</p>
             </>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* RIGHT PANEL (desktop) / BOTTOM SHEET (mobile) */}
-      {(drawerOpen || isMobile) && (
-        <aside
-          ref={sheetRef}
-          aria-label="Details panel"
-          style={isMobile ? { height: sheetHeightCss, transition: dragH != null || !sheetHeadH ? 'none' : 'height .32s cubic-bezier(.22,1,.36,1)' } : undefined}
-          className={isMobile
-            ? 'absolute left-0 right-0 bottom-0 z-[1000] nn-panel bg-[var(--nn-bg)] border-t border-zinc-700 rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-12px_rgba(0,0,0,.45)] flex flex-col overflow-hidden overscroll-contain'
-            : 'nn-panel absolute z-[1000] flex flex-col overflow-hidden'}
-        >
-          <div ref={sheetHeadRef} className="shrink-0">
-          {isMobile && (
-            <>
+      <main ref={sheetRef} className="nn-panel nn-sheet" aria-label="Details">
+        <div className="nn-wrap nn-sheet-in">
+          <nav className="nn-places nn-keys" aria-label="Subway sections">
+            {PLACES.map((t) => (
               <button
                 type="button"
-                onPointerDown={onHandleDown}
-                onPointerMove={onHandleMove}
-                onPointerUp={onHandleUp}
-                onPointerCancel={onHandleUp}
-                onClick={onHandleClick}
-                aria-label={sheetSnap === 'full' ? 'Collapse panel to show the map' : 'Expand panel'}
-                className="w-full touch-none select-none flex flex-col items-center gap-1 pt-2 pb-1.5 px-3 cursor-grab active:cursor-grabbing"
-              >
-                <span className="h-1.5 w-11 rounded-full bg-zinc-600" />
-                <span className="w-full flex items-center justify-between gap-2 text-[0.6875rem] tabular-nums">
-                  <span className="text-zinc-400 truncate">
-                    <Users className="inline w-3 h-3 -mt-0.5 mr-1 text-zinc-500" />~{fmtCompact(ridersShown)} late/day
-                    <span className="mx-1.5 text-zinc-600">·</span>
-                    <span className="text-rose-400 font-semibold">~{fmtMoney(costShown)}</span> lost
-                  </span>
-                  <span className="shrink-0 inline-flex items-center gap-0.5 text-zinc-500">
-                    {sheetSnap === 'full' ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-                    {sheetSnap === 'peek' ? 'More' : sheetSnap === 'half' ? 'Full' : 'Map'}
-                  </span>
-                </span>
-              </button>
-              <div className="px-2.5 pb-2 space-y-2">
-                {stationFinder(true)}
-                <div className="no-scrollbar fade-x flex items-center gap-2 overflow-x-auto py-1 -mx-0.5 px-0.5">
-                  {lineButtons(true)}
-                </div>
-              </div>
-            </>
-          )}
-          <div className={isMobile ? 'nn-keys no-scrollbar flex overflow-x-auto mx-2.5 mb-2' : 'nn-keys nn-tabs'}>
-            {[
-              { id: 'alerts', label: `Live (${filteredAlerts.length})` },
-              { id: 'bikes', label: 'Citi Bike', icon: Bike },
-              { id: 'safety', label: 'Safety' },
-              { id: 'passport', label: 'Passport' },
-              { id: 'line', label: 'Line' },
-              { id: 'fixes', label: `Fixes (${simulation.enabledCount})` },
-              { id: 'data', label: 'Data' },
-            ].map((t) => (
-              <button
                 key={t.id}
-                onClick={() => { setActiveTab(t.id); if (isMobile && sheetSnap === 'peek') applySnap('half') }}
+                onClick={() => setActiveTab(t.id)}
                 aria-pressed={activeTab === t.id}
-                className={`nn-k ${isMobile ? 'min-h-11 px-3.5 shrink-0' : 'h-10 px-2'} ${activeTab === t.id ? 'is-on' : ''}`}
+                className={`nn-k ${activeTab === t.id ? 'is-on' : ''}`}
               >
-                {t.icon && <t.icon className="w-3.5 h-3.5 shrink-0" />}
-                {t.label}
+                {t.id === 'alerts' ? `Live (${filteredAlerts.length})` : t.id === 'fixes' ? `Fixes (${simulation.enabledCount})` : t.label}
               </button>
             ))}
-          </div>
-          </div>
+            <button type="button" className="nn-k" onClick={() => setShowAbout(true)}>About</button>
+          </nav>
+          <div className="nn-body">
 
           {/* TAB 1: NEW FIXES */}
           {activeTab === 'fixes' && (
@@ -1399,14 +1025,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <button
                     onClick={() => stepFixTour(-1)}
                     className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer"
-                    title="Previous Chokepoint"
+                    title="Previous chokepoint"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => stepFixTour(1)}
                     className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer"
-                    title="Next Chokepoint"
+                    title="Next chokepoint"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -1414,7 +1040,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     onClick={toggleAllFixes}
                     className="px-2.5 py-1 rounded-lg text-[0.6875rem] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 shrink-0 transition cursor-pointer ml-1"
                   >
-                    {simulation.enabledCount === subwayData.novel_fixes.length ? 'Reset' : `Test All ${subwayData.novel_fixes.length}`}
+                    {simulation.enabledCount === subwayData.novel_fixes.length ? 'Reset' : `Test all ${subwayData.novel_fixes.length}`}
                   </button>
                 </div>
               </div>
@@ -1424,7 +1050,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-[0.625rem] font-semibold text-zinc-400 uppercase tracking-wider">
-                        {selectedFix.id} • {selectedFix.location}
+                        {selectedFix.id}, {selectedFix.location}
                       </div>
                       <h3 className="text-sm font-bold text-zinc-100 mt-1 leading-snug">{selectedFix.title}</h3>
                     </div>
@@ -1436,24 +1062,24 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                           : 'bg-zinc-100 text-zinc-950 hover:bg-zinc-200'
                       }`}
                     >
-                      {activeFixes[selectedFix.id] ? 'Active ✓' : 'Try Fix'}
+                      {activeFixes[selectedFix.id] ? 'Active ✓' : 'Try fix'}
                     </button>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[0.6875rem] text-zinc-400">Lines helped:</span>
                     {selectedFix.affected_lines.map((l) => (
-                      <SubwayBullet key={l} line={l} size="sm" onClick={() => handleSelectLine(l)} />
+                      <SubwayBullet key={l} line={l} size="sm" onClick={() => goLine(l)} />
                     ))}
                   </div>
 
                   <div className="space-y-2 text-xs leading-relaxed">
                     <div>
-                      <span className="font-semibold text-rose-400">The Problem: </span>
+                      <span className="font-semibold text-zinc-100">The problem: </span>
                       <span className="text-zinc-300">{selectedFix.flaw}</span>
                     </div>
                     <div>
-                      <span className="font-semibold text-emerald-400">The idea: </span>
+                      <span className="font-semibold text-zinc-100">The idea: </span>
                       <span className="text-zinc-200">{selectedFix.novel_mechanism}</span>
                     </div>
                     <div className="text-[0.6875rem] text-zinc-400">
@@ -1464,7 +1090,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-[0.6875rem] tabular-nums">
                     <div>
-                      <div className="text-zinc-500">Est. Cost</div>
+                      <div className="text-zinc-500">Estimated cost</div>
                       <div className="font-semibold text-zinc-200">{(selectedFix.est_cost_tier.match(/^\$\d[^(]*/) || ['Not estimated'])[0].trim().replace(' - ', ' to ')}</div>
                     </div>
                     <div>
@@ -1473,7 +1099,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     </div>
                     <div>
                       <div className="text-zinc-500">Our estimate</div>
-                      <div className="font-semibold text-emerald-400">
+                      <div className="font-semibold text-zinc-100">
                         -{(selectedFix.est_delay_reduction_pct * 100).toFixed(0)}% delays
                       </div>
                     </div>
@@ -1501,7 +1127,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                           <span className="text-xs font-semibold text-zinc-100 truncate">{fx.title}</span>
                         </div>
                         <div className="text-[0.6875rem] text-zinc-400 truncate">
-                          Our estimate: ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% fewer delays • Lines {fx.affected_lines.join(', ')}
+                          Our estimate: ~{(fx.est_delay_reduction_pct * 100).toFixed(0)}% fewer delays. Lines {fx.affected_lines.join(', ')}
                         </div>
                       </div>
                       <button
@@ -1525,89 +1151,72 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           )}
 
           {/* TAB 2: YOUR LINE */}
-          {activeTab === 'line' && activeLineObj && (
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <SubwayBullet line={activeLineObj.line} size="lg" />
-                  <div>
-                    <h2 className="text-sm font-bold text-zinc-100">{activeLineObj.name}</h2>
-                    <p className="text-[0.6875rem] text-zinc-400">
-                      {selectedStation && lineKeys(selectedStation).includes(activeLineObj.line) ? `Near ${selectedStation.name}` : 'Daily & Annual Delay Report'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => saveMyCommute(activeLineObj.line, selectedStation)}
-                    className={`p-1.5 rounded-lg border transition cursor-pointer ${
-                      myCommute?.line === activeLineObj.line
-                        ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
-                        : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-100'
-                    }`}
-                    title="Pin as My Commute"
-                  >
-                    <Star className="w-3.5 h-3.5" fill={myCommute?.line === activeLineObj.line ? 'currentColor' : 'none'} />
-                  </button>
-                  {(() => {
-                    const g = getCommuterGrade(activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct)
-                    return (
-                      <span className={`w-7 h-7 rounded-lg font-extrabold text-sm inline-flex items-center justify-center ${g.color}`} title="NYC Commuter Grade">
-                        {g.grade}
-                      </span>
-                    )
-                  })()}
-                  {selectedLine && (
-                    <button
-                      onClick={showAllLines}
-                      className="text-xs text-zinc-300 hover:text-zinc-100 px-2 py-1 rounded-lg bg-zinc-800 cursor-pointer"
-                    >
-                      All
-                    </button>
-                  )}
+          {activeTab === 'line' && activeLineObj && (() => {
+            const lineAlertsCount = liveAlerts.filter((a) => lineHasAlert(a, activeLineObj.line)).length
+            const v = getCommuterVerdict(activeLineObj.otp_pct, alertsState === 'ok' ? lineAlertsCount : null)
+            const alts = LINE_ALTERNATIVES[activeLineObj.line] || []
+            const otp = activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct
+            const short = lineName(activeLineObj.line)
+            const pinned = myCommute?.line === activeLineObj.line
+            return (
+            <div className="nn-report">
+              <div className="nn-linehead">
+                <SubwayBullet line={activeLineObj.line} size="xl" />
+                <div>
+                  <h2>{activeLineObj.name}</h2>
+                  <p>{selectedStation && lineKeys(selectedStation).includes(activeLineObj.line) ? `Near ${selectedStation.name}` : 'Daily and yearly delay report'}</p>
                 </div>
               </div>
 
-              {/* Right Now Commuter Verdict */}
-              {(() => {
-                const lineAlertsCount = liveAlerts.filter((a) => lineHasAlert(a, activeLineObj.line)).length
-                const v = getCommuterVerdict(activeLineObj.otp_pct, alertsState === 'ok' ? lineAlertsCount : null)
-                const alts = LINE_ALTERNATIVES[activeLineObj.line] || []
-                return (
-                  <div className={`p-3 rounded-xl border space-y-2 ${v.tone}`}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold">{v.status}</span>
-                      {lineAlertsCount > 0 && (
-                        <button
-                          onClick={() => setActiveTab('alerts')}
-                          className="text-[0.625rem] underline font-semibold cursor-pointer"
-                        >
-                          See {lineAlertsCount} alert{lineAlertsCount > 1 ? 's' : ''}
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-[0.6875rem] text-zinc-200 leading-relaxed">{v.advice}</p>
-                    {alts.length > 0 && (
-                      <div className="flex items-center gap-1.5 pt-1">
-                        <span className="text-[0.625rem] text-zinc-300">Backup lines:</span>
-                        {alts.map((alt) => (
-                          <SubwayBullet key={alt} line={alt} size="sm" onClick={() => handleSelectLine(alt)} />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })()}
+              <div className={`nn-verdict ${v.tone}`}>
+                <h3>{v.status}</h3>
+                <p>{v.advice}</p>
+                {lineAlertsCount > 0 && (
+                  <button type="button" className="nn-k px-4" onClick={() => openPlace('alerts')}>See {lineAlertsCount} alert{lineAlertsCount > 1 ? 's' : ''}</button>
+                )}
+              </div>
+
+              <dl className="nn-nums">
+                <div><dt>Trains on time</dt><dd>{(otp * 100).toFixed(1)}%</dd></div>
+                <div><dt>Commuter grade</dt><dd>{getCommuterGrade(otp)}</dd></div>
+                <div className="is-wide"><dt>Delayed trains (1 yr)</dt><dd data-fig="year">{(activeLineSim ? activeLineSim.simDelays : activeLineObj.ttm_delays).toLocaleString('en-US')}</dd>
+                  {activeLineSim?.delaysSaved > 0 && <dd className="nn-note">{activeLineSim.delaysSaved.toLocaleString('en-US')} fewer with active fixes (our estimate)</dd>}
+                  <dd className="nn-note">{activeLineObj.ttm_major_incidents} major breakdowns</dd></div>
+              </dl>
+
+              <section>
+                <h3>Average day on the {short} train</h3>
+                <dl className="nn-nums is-day">
+                  <div><dt>Trains behind schedule</dt><dd data-fig="trains">{Math.round(activeLineDailyTrains).toLocaleString('en-US')}</dd></div>
+                  <div><dt>Riders stuck or late</dt><dd data-fig="riders">{activeLineDailyRiders.toLocaleString('en-US')}</dd></div>
+                  <div className="is-wide"><dt>Lost commuter time</dt><dd data-fig="cost">{fmtMoney(activeLineDailyCost)}</dd>
+                    <dd className="nn-note">A day, equal to {Math.round(activeLineDailyCost / 3).toLocaleString('en-US')} OMNY fares.</dd></div>
+                </dl>
+              </section>
+
+              {alts.length > 0 && (
+                <div className="nn-backups">
+                  <span>Backup lines</span>
+                  {alts.map((alt) => <SubwayBullet key={alt} line={alt} size="md" onClick={() => goLine(alt)} />)}
+                </div>
+              )}
+              <div className="nn-lineacts">
+                <button type="button" aria-pressed={pinned} onClick={() => saveMyCommute(activeLineObj.line, selectedStation)}>
+                  <Star className="w-4 h-4" fill={pinned ? 'currentColor' : 'none'} />
+                  {pinned ? 'My commute' : 'Pin as my commute'}
+                </button>
+                {selectedLine && <button type="button" onClick={showAllLines}>All lines</button>}
+              </div>
 
               {/* Personal Commute Tax & Leave-Early Calculator */}
               {commuteCalc && (
                 <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-700/80 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="text-[0.6875rem] font-bold uppercase tracking-wider text-zinc-300">
-                      Your Personal Commute Calculator
+                      Your personal commute calculator
                     </div>
                     <span className="text-[0.625rem] text-zinc-400 tabular-nums">
-                      {rideDaysPerWeek} days/wk
+                      {rideDaysPerWeek} days a week
                     </span>
                   </div>
 
@@ -1643,19 +1252,19 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
                   <div className="grid grid-cols-2 gap-2 tabular-nums">
                     <div className="nn-row p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
-                      <div className="text-[0.625rem] text-zinc-400">Leave Early Buffer</div>
-                      <div className="text-base font-bold text-amber-300">+{commuteCalc.leaveEarlyMin} min</div>
+                      <div className="text-[0.625rem] text-zinc-400">Leave early buffer</div>
+                      <div className="text-base font-bold text-zinc-100">+{commuteCalc.leaveEarlyMin} min</div>
                       <div className="text-[0.625rem] text-zinc-500">
                         {Math.round(commuteCalc.delayProb * 100)}% chance of delay
                       </div>
                     </div>
                     <div className="nn-row p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
-                      <div className="text-[0.625rem] text-zinc-400">Your Time Lost / Yr</div>
-                      <div className="text-base font-bold text-rose-400">
+                      <div className="text-[0.625rem] text-zinc-400">Your time lost a year</div>
+                      <div className="text-base font-bold text-zinc-100">
                         {commuteCalc.annualHoursLost.toFixed(1)} hrs
                       </div>
                       {commuteCalc.hoursSavedWithFixes > 0.2 ? (
-                        <div className="text-[0.625rem] text-emerald-400 font-semibold">
+                        <div className="text-[0.625rem] text-zinc-100 font-semibold">
                           Fixes could save {commuteCalc.hoursSavedWithFixes.toFixed(1)} hrs (our estimate)
                         </div>
                       ) : (
@@ -1666,51 +1275,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                 </div>
               )}
 
-              {/* Everyday New Yorker Impact Callout */}
-              <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-1.5">
-                <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-400">
-                  Average Day on the {activeLineObj.line} Train
-                </div>
-                <p className="text-xs text-zinc-200 leading-relaxed tabular-nums">
-                  Roughly <span className="font-bold text-zinc-100">{Math.round(activeLineDailyTrains)} trains</span> run behind schedule every day, leaving{' '}
-                  <span className="font-bold text-rose-400">{activeLineDailyRiders.toLocaleString()} straphangers</span> stuck or late and costing{' '}
-                  <span className="font-bold text-rose-400">{fmtMoney(activeLineDailyCost)}/day</span> in lost commuter time
-                  {' '}(equal to <span className="text-zinc-100 font-semibold">{Math.round(activeLineDailyCost / 3).toLocaleString()}</span> OMNY fares).
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 tabular-nums">
-                <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
-                  <div className="text-[0.6875rem] text-zinc-400">Delayed Trains (1 Yr)</div>
-                  <div className="text-lg font-bold text-zinc-100">
-                    {(activeLineSim ? activeLineSim.simDelays : activeLineObj.ttm_delays).toLocaleString()}
-                  </div>
-                  {activeLineSim?.delaysSaved > 0 && (
-                    <div className="text-[0.625rem] text-emerald-400 font-semibold">
-                      -{activeLineSim.delaysSaved.toLocaleString()} fewer with active fixes (our estimate)
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
-                  <div className="text-[0.6875rem] text-zinc-400">Trains On Time</div>
-                  <div className="text-lg font-bold text-amber-300">
-                    {((activeLineSim ? activeLineSim.simOtp : activeLineObj.otp_pct) * 100).toFixed(1)}%
-                  </div>
-                  <div className="text-[0.625rem] text-zinc-400">
-                    {activeLineObj.ttm_major_incidents} major breakdowns
-                  </div>
-                </div>
-              </div>
-
               <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2.5">
-                <div className="text-xs font-semibold text-zinc-200">What Causes Delays Here?</div>
+                <div className="text-xs font-semibold text-zinc-200">What causes delays here?</div>
                 {[
-                  { label: 'Broken Signals, Tracks & Cars', val: activeLineObj.infra_delays, color: 'bg-rose-500' },
-                  { label: 'Planned Track Work', val: activeLineObj.planned_row_delays, color: 'bg-amber-400' },
-                  { label: 'Crowding & Train Traffic', val: activeLineObj.ops_delays, color: 'bg-sky-400' },
-                  { label: 'Police / Medical / Trespassers', val: activeLineObj.police_medical_delays, color: 'bg-zinc-400' },
-                  { label: 'Staffing & Weather', val: activeLineObj.crew_delays + activeLineObj.external_delays, color: 'bg-zinc-600' },
+                  { label: 'Broken signals, tracks and cars', val: activeLineObj.infra_delays, color: 'bg-zinc-100' },
+                  { label: 'Planned track work', val: activeLineObj.planned_row_delays, color: 'bg-zinc-100' },
+                  { label: 'Crowding and train traffic', val: activeLineObj.ops_delays, color: 'bg-zinc-100' },
+                  { label: 'Police, medical and trespassers', val: activeLineObj.police_medical_delays, color: 'bg-zinc-100' },
+                  { label: 'Staffing and weather', val: activeLineObj.crew_delays + activeLineObj.external_delays, color: 'bg-zinc-100' },
                 ].map((item) => {
                   const pct = activeLineObj.ttm_delays ? (item.val / activeLineObj.ttm_delays) * 100 : 0
                   return (
@@ -1728,30 +1300,31 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2">
-                <div className="text-xs font-semibold text-zinc-200">Monthly Delays (2024 – 2026)</div>
+                <div className="text-xs font-semibold text-zinc-200">Monthly delays, 2024 to 2026</div>
                 <Sparkline data={activeLineMonthly} valueKey="delays" color={activeLineObj.color} />
               </div>
             </div>
-          )}
+            )
+          })()}
 
           {/* TAB 3: SUBWAY SAFETY & POLICE INCIDENTS */}
           {activeTab === 'safety' && (
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               <div>
                 <h2 className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 text-rose-400" />
-                  Subway Safety &amp; Police Incidents
+                  <ShieldAlert className="w-4 h-4" />
+                  Subway safety and police incidents
                 </h2>
                 <p className="text-[0.625rem] text-zinc-400 mt-0.5">
-                  Official NYCT Major Felonies (data.ny.gov) + Police/Trackbed Delays
+                  Official NYCT major felonies (data.ny.gov) and police or trackbed delays
                 </p>
               </div>
 
               {safetyData && (
                 <div className="p-3 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5 tabular-nums">
                   <div className="flex items-center justify-between">
-                    <div className="text-[0.6875rem] text-zinc-400">NYCT Major Felonies (12 Mo)</div>
-                    <div className="text-base font-bold text-rose-400">
+                    <div className="text-[0.6875rem] text-zinc-400">NYCT major felonies (12 months)</div>
+                    <div className="text-base font-bold text-zinc-100">
                       {safetyData.ttm_total_felonies.toLocaleString()}
                     </div>
                   </div>
@@ -1763,13 +1336,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       return (
                         <div key={item.type} className="space-y-0.5">
                           <div className="flex justify-between text-[0.6875rem]">
-                            <span className="text-zinc-300">{item.type}</span>
+                            <span className="text-zinc-300">{item.type.charAt(0) + item.type.slice(1).toLowerCase()}</span>
                             <span className="text-zinc-200 font-semibold">
                               {item.count.toLocaleString()} ({pct.toFixed(0)}%)
                             </span>
                           </div>
                           <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                            <div className="h-full bg-rose-500" style={{ width: `${pct}%` }} />
+                            <div className="h-full bg-zinc-100" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       )
@@ -1781,7 +1354,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               {liveAlertPins.length > 0 && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-1.5">
                   <div className="text-[0.6875rem] font-bold text-rose-300">
-                    {liveAlertPins.length} Active Incident Pin{liveAlertPins.length > 1 ? 's' : ''} on Map (click to view)
+                    {liveAlertPins.length} active incident pin{liveAlertPins.length > 1 ? 's' : ''} on the map (tap to view)
                   </div>
                   {liveAlertPins.slice(0, 4).map((p, i) => (
                     <button
@@ -1799,7 +1372,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       <span className="truncate">
                         <span className="font-semibold text-zinc-100">{p.stationName}</span> ({p.routes.join(', ')})
                       </span>
-                      <span className="text-[0.625rem] text-rose-300 shrink-0">View →</span>
+                      <span className="text-[0.625rem] text-zinc-100 underline shrink-0">View</span>
                     </button>
                   ))}
                 </div>
@@ -1809,21 +1382,21 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               <div className="p-3 rounded-xl bg-zinc-950/85 border border-zinc-800 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[0.6875rem] font-bold text-zinc-100">Station Safety Score (/10)</div>
+                    <div className="text-[0.6875rem] font-bold text-zinc-100">Station safety score (out of 10)</div>
                     <div className="text-[0.625rem] text-zinc-400">
-                      Police/trackbed exposure, OTP, ADA &amp; live alerts
+                      Police and trackbed exposure, on-time rate, ADA and live alerts
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setMapMode('safety')}
+                    onClick={() => { setMapMode('safety'); bringIntoView(mapSecRef) }}
                     className={`px-2 py-1 rounded-md text-[0.625rem] font-semibold border cursor-pointer ${
                       mapMode === 'safety'
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                         : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:border-zinc-500'
                     }`}
                   >
-                    {mapMode === 'safety' ? 'Safety Map On' : 'Show on Map'}
+                    {mapMode === 'safety' ? 'Safety map on' : 'Show on map'}
                   </button>
                 </div>
 
@@ -1832,7 +1405,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     type="text"
                     value={safetyQuery}
                     onChange={(e) => setSafetyQuery(e.target.value)}
-                    placeholder="Filter station (e.g. Bergen, Atlantic)..."
+                    placeholder="Filter stations, such as Bergen"
                     className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
                   />
                   <div className="inline-flex rounded-lg bg-zinc-900 border border-zinc-700 p-0.5 text-[0.625rem]">
@@ -1840,7 +1413,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       type="button"
                       onClick={() => setSafetySort('safest')}
                       className={`px-2 py-1 rounded-md font-semibold cursor-pointer ${
-                        safetySort === 'safest' ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-400'
+                        safetySort === 'safest' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
                       }`}
                     >
                       Safest
@@ -1849,7 +1422,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                       type="button"
                       onClick={() => setSafetySort('riskiest')}
                       className={`px-2 py-1 rounded-md font-semibold cursor-pointer ${
-                        safetySort === 'riskiest' ? 'bg-rose-500 text-white' : 'text-zinc-400'
+                        safetySort === 'riskiest' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400'
                       }`}
                     >
                       Watchlist
@@ -1871,12 +1444,6 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     )
                     .slice(0, 12)
                     .map((st) => {
-                      const badgeTone =
-                        st.safetyScore >= 8.0
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                          : st.safetyScore >= 6.2
-                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                          : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
                       return (
                         <button
                           key={st.id}
@@ -1884,6 +1451,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                           onClick={() => {
                             setSelectedStation(st)
                             setMapMode('safety')
+                            bringIntoView(mapSecRef)
                           }}
                           className="nn-row w-full text-left p-2 rounded-lg bg-zinc-900/70 border border-zinc-800 hover:border-zinc-600 flex items-center justify-between gap-2 cursor-pointer"
                         >
@@ -1898,13 +1466,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                             </div>
                             <div className="text-[0.625rem] text-zinc-400 flex items-center gap-1.5 mt-0.5">
                               <span>{st.routes.join(' ')}</span>
-                              <span>•</span>
-                              <span>{Math.round(st.avgOtp * 100)}% OTP</span>
-                              {st.ada && <span>• ADA</span>}
+                              <span>{Math.round(st.avgOtp * 100)}% on time</span>
+                              {st.ada && <span>ADA</span>}
                             </div>
                           </div>
                           <span
-                            className={`shrink-0 px-2 py-0.5 rounded-md border text-xs font-bold ${badgeTone}`}
+                            className="shrink-0 px-2 py-0.5 text-base font-bold text-zinc-100"
                           >
                             {st.safetyScore}/10
                           </span>
@@ -1916,7 +1483,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               <div className="space-y-1.5 tabular-nums">
                 <div className="text-[0.6875rem] font-semibold text-zinc-300">
-                  Most Police &amp; Trackbed Disruptions by Line (TTM)
+                  Most police and trackbed delays by line, 12 months
                 </div>
                 {[...subwayData.lines]
                   .sort((a, b) => b.police_medical_delays - a.police_medical_delays)
@@ -1924,7 +1491,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   .map((l) => (
                     <div
                       key={l.line}
-                      onClick={() => handleSelectLine(l.line)}
+                      onClick={() => goLine(l.line)}
                       className="nn-row p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -1932,7 +1499,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         <span className="text-xs font-medium text-zinc-100 truncate">{l.name}</span>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-xs font-bold text-rose-400">
+                        <div className="text-xs font-bold text-zinc-100">
                           {l.police_medical_delays.toLocaleString()}
                         </div>
                         <div className="text-[0.625rem] text-zinc-400">
@@ -1950,19 +1517,24 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xs font-bold text-zinc-100">All Lines Ranked</h2>
-                  <p className="text-[0.625rem] text-zinc-400">Est. ~450 riders/train, ~$7 lost time/trip</p>
+                  <h2 className="text-xs font-bold text-zinc-100">All lines ranked</h2>
+                  <p className="text-[0.625rem] text-zinc-400">About 450 riders a train and $7 of lost time a trip, estimated</p>
                 </div>
                 <select
                   value={dataSort}
                   onChange={(e) => setDataSort(e.target.value)}
                   className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-[0.6875rem] text-zinc-200"
                 >
-                  <option value="ttm_delays">Sort: Most Delayed</option>
-                  <option value="otp_pct">Sort: Worst On-Time %</option>
-                  <option value="planned_row_delays">Sort: Track Work</option>
-                  <option value="ttm_major_incidents">Sort: Breakdowns</option>
+                  <option value="ttm_delays">Sort: most delayed</option>
+                  <option value="otp_pct">Sort: least on time</option>
+                  <option value="planned_row_delays">Sort: track work</option>
+                  <option value="ttm_major_incidents">Sort: breakdowns</option>
                 </select>
+              </div>
+
+              <div className="nn-lineacts">
+                <button type="button" onClick={() => setShowTableModal(true)}><Table2 className="w-4 h-4" />Full data table</button>
+                <a href={`${import.meta.env.BASE_URL}NYC_Subway_System_Breakdown_2026.xlsx`} download="NYC_Subway_System_Breakdown_2026.xlsx"><Download className="w-4 h-4" />Download Excel</a>
               </div>
 
               <div className="space-y-1.5 tabular-nums">
@@ -1972,7 +1544,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   return (
                     <div
                       key={l.line}
-                      onClick={() => handleSelectLine(l.line)}
+                      onClick={() => goLine(l.line)}
                       className="nn-row p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-800/90 hover:border-zinc-600 cursor-pointer transition flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -1981,13 +1553,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-zinc-100 truncate">{l.name}</div>
                           <div className="text-[0.6875rem] text-zinc-400">
-                            ~{fmtCompact(dailyRiders)} late/day • {fmtMoney(dailyCost)}/day
+                            ~{fmtCompact(dailyRiders)} late/day, {fmtMoney(dailyCost)}/day
                           </div>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-xs font-bold text-rose-400">{l.ttm_delays.toLocaleString()}</div>
-                        <div className="text-[0.625rem] text-amber-300">{(l.otp_pct * 100).toFixed(0)}% on time</div>
+                        <div className="text-xs font-bold text-zinc-100">{l.ttm_delays.toLocaleString()}</div>
+                        <div className="text-[0.625rem] text-zinc-400">{(l.otp_pct * 100).toFixed(0)}% on time</div>
                       </div>
                     </div>
                   )
@@ -2001,9 +1573,9 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xs font-bold text-zinc-100">Live MTA Feed</h2>
+                  <h2 className="text-xs font-bold text-zinc-100">Live MTA feed</h2>
                   <p className="text-[0.625rem] text-zinc-400">
-                    {liveTrains.length > 0 ? `${liveTrains.length} trains live` : 'Alerts'} • {trainsUpdated || alertsUpdated}
+                    {liveTrains.length > 0 ? `${liveTrains.length} trains live` : 'Alerts'}, checked {trainsUpdated || alertsUpdated}
                   </p>
                 </div>
                 <button
@@ -2018,14 +1590,14 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               {trainWarnings.length > 0 && (
                 <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-1">
-                  <div className="text-[0.6875rem] font-bold text-amber-300">Live Bunching Detected (click line)</div>
+                  <div className="text-[0.6875rem] font-bold text-zinc-100">Trains bunching now (tap a line)</div>
                   {trainWarnings.slice(0, 4).map((w, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => {
                         setSelectedAlert(null)
-                        handleSelectLine(w.route)
+                        goLine(w.route)
                       }}
                       className="w-full text-left text-[0.6875rem] text-zinc-200 hover:text-zinc-100 flex items-center justify-between gap-2 py-0.5 cursor-pointer"
                     >
@@ -2033,17 +1605,17 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         <SubwayBullet line={w.route} size="sm" />
                         <span className="truncate">{w.detail}</span>
                       </span>
-                      <span className="text-[0.625rem] text-amber-300 shrink-0">Locate →</span>
+                      <span className="text-[0.625rem] text-zinc-100 underline shrink-0">Locate</span>
                     </button>
                   ))}
                 </div>
               )}
 
               {selectedAlert && (
-                <div className="p-3 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2 shadow-lg">
+                <div ref={pickedRef} className="nn-picked p-3 rounded-xl bg-amber-500/15 border-2 border-amber-400/70 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[0.625rem] font-bold uppercase tracking-wider text-amber-300">
-                      Selected Alert • Highlighted on Map
+                      Selected alert, highlighted on the map
                     </span>
                     <button
                       type="button"
@@ -2055,7 +1627,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
                     {selectedAlert.routes.map((r) => (
-                      <SubwayBullet key={r} line={r} size="sm" onClick={() => handleSelectLine(r)} />
+                      <SubwayBullet key={r} line={r} size="sm" onClick={() => goLine(r)} />
                     ))}
                     <span className="ml-auto text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-400 text-zinc-950">
                       {formatAlertEffect(selectedAlert.effect, selectedAlert.header)}
@@ -2064,6 +1636,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <p className="text-xs font-medium text-zinc-100 leading-relaxed">
                     {selectedAlert.header}
                   </p>
+                  <button type="button" className="nn-k h-11 px-4" onClick={() => bringIntoView(mapSecRef)}>Show on the map</button>
                   {selectedAlert.description && selectedAlert.description !== selectedAlert.header && (
                     <p className="text-[0.6875rem] text-zinc-300 leading-relaxed border-t border-amber-400/20 pt-1.5">
                       {selectedAlert.description}
@@ -2147,7 +1720,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   <tbody>
                     {[...subwayData.lines].sort((a, b) => a.otp_pct - b.otp_pct).map((l) => (
                       <tr key={l.line} className="border-b border-zinc-800">
-                        <th scope="row" className="py-1 text-left"><SubwayBullet line={l.line} size="sm" onClick={() => handleSelectLine(l.line)} />{l.line.startsWith('S ') && <span className="ml-1">{{ 'S 42nd': '42 St', 'S Fkln': 'Franklin Av', 'S Rock': 'Rockaway Park' }[l.line]}</span>}</th>
+                        <th scope="row" className="py-1 text-left"><SubwayBullet line={l.line} size="sm" onClick={() => goLine(l.line)} />{l.line.startsWith('S ') && <span className="ml-1">{{ 'S 42nd': '42 St', 'S Fkln': 'Franklin Av', 'S Rock': 'Rockaway Park' }[l.line]}</span>}</th>
                         <td className="py-1">{alertsState !== 'ok' ? 'Not loaded' : liveAlerts.some((a) => /delay/i.test(a.effect) && lineHasAlert(a, l.line)) ? <b className="text-amber-300">Yes</b> : 'None posted'}</td>
                         <td className="py-1 text-right">{(l.otp_pct * 100).toFixed(1)}%</td>
                         <td className="py-1 text-right">{(subwayData.line_monthly[l.line].at(-1).otp * 100).toFixed(1)}%</td>
@@ -2194,7 +1767,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                     <li key={dock.id}>
                       <button
                         type="button"
-                        onClick={() => setSelectedBikeDock(dock)}
+                        onClick={() => { setSelectedBikeDock(dock); bringIntoView(mapSecRef) }}
                         aria-pressed={selectedBikeDock?.id === dock.id}
                         className={`w-full text-left py-3 px-2 border-t border-zinc-700 cursor-pointer ${selectedBikeDock?.id === dock.id ? 'bg-emerald-500/10' : 'hover:bg-zinc-800'}`}
                       >
@@ -2225,11 +1798,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           {/* TAB 7: NYC COMMUTER PASSPORT & LEVEL SYSTEM */}
           {activeTab === 'passport' && (
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/15 via-zinc-950 to-zinc-950 border border-emerald-500/35 space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-emerald-500/35 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-[0.625rem] font-bold uppercase tracking-wider text-emerald-300">
-                      NYC Rider Rank • Level {passportStats.current.level}
+                      NYC rider rank, level {passportStats.current.level}
                     </div>
                     <div className="text-lg font-bold text-zinc-100 flex items-center gap-1.5">
                       <Award className="w-4 h-4 text-emerald-400" />
@@ -2250,7 +1823,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                   />
                 </div>
                 <div className="text-[0.625rem] text-zinc-400 flex justify-between">
-                  <span>Stamp stations (+25 XP) • Check lines (+10 XP)</span>
+                  <span>Stamp stations (+25 XP). Check lines (+10 XP).</span>
                   {passportStats.current.level < 5 && (
                     <span>Next: {passportStats.current.next} XP</span>
                   )}
@@ -2275,13 +1848,13 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
 
               <div className="space-y-2">
                 <div className="text-[0.6875rem] font-semibold text-zinc-200">
-                  Station Passport (Stamp where you&apos;ve ridden)
+                  Station passport (stamp where you&apos;ve ridden)
                 </div>
                 <input
                   type="text"
                   value={passportQuery}
                   onChange={(e) => setPassportQuery(e.target.value)}
-                  placeholder="Search station (e.g. Bergen, Grand Army, 14 St)..."
+                  placeholder="Search stations, such as Bergen"
                   className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
                 />
                 <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
@@ -2301,12 +1874,12 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
                         >
                           <button
                             type="button"
-                            onClick={() => setSelectedStation(st)}
+                            onClick={() => { setSelectedStation(st); bringIntoView(mapSecRef) }}
                             className="text-left min-w-0 flex-1 cursor-pointer"
                           >
                             <div className="text-xs font-semibold text-zinc-100 truncate">{st.name}</div>
                             <div className="text-[0.625rem] text-zinc-400">
-                              {st.routes.join(' ')} • {st.borough || 'NYC'}
+                              {st.routes.join(' ')}, {st.borough || 'NYC'}
                             </div>
                           </button>
                           <button
@@ -2328,31 +1901,30 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
             </div>
           )}
 
-          {/* Creator Credit Footer */}
-          <div className="shrink-0 border-t border-zinc-700 px-4 py-2 flex items-center justify-between text-[0.6875rem] text-zinc-400">
-            <span>Built by <strong className="text-zinc-200 font-semibold">Drevic</strong>. Custom web apps.</span>
-            <a
-              href="https://drevic.com?ref=nycsubway"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:underline"
-            >
-              drevic.com
-              <ArrowUpRight className="w-3 h-3" />
-            </a>
           </div>
-        </aside>
-      )}
 
-      {/* BOTTOM STATION SEARCH + LINE SELECTOR (desktop; mobile has it in the sheet) */}
-      {!isMobile && (
-        <div className={`nn-deck absolute z-[1000] flex flex-nowrap items-center gap-4`}>
-          {stationFinder(false)}
-          <div className="no-scrollbar min-w-0 grow flex items-center gap-[0.45rem] py-2 px-1 overflow-x-auto">
-            {lineButtons(false)}
-          </div>
+          <section className={`nn-city ${activeTab === 'fixes' ? 'is-first' : ''}`} aria-label="Citywide impact">
+            <h2>Across the whole subway</h2>
+            <dl>
+              <div><dt>Riders late a day</dt><dd>~{fmtCompact(ridersShown)}</dd>
+                {simulation.delaysSaved > 0 && <dd className="nn-gain">{fmtCompact((simulation.delaysSaved / 365) * RIDERS_PER_TRAIN)} fewer</dd>}</div>
+              <div><dt>Lost time a day</dt><dd>~{fmtMoney(costShown)}</dd>
+                {simulation.annualMoneySaved > 0 && <dd className="nn-gain">Saves {fmtMoney(simulation.annualMoneySaved)} a year</dd>}</div>
+              <div><dt>On-time rate</dt><dd>{(simulation.simOtp * 100).toFixed(1)}%</dd>
+                {simulation.enabledCount > 0 && <dd className="nn-gain">+{((simulation.simOtp - simulation.baseOtp) * 100).toFixed(1)}%</dd>}</div>
+            </dl>
+            <p>Estimates from MTA data, Dec 2025 to Nov 2026.</p>
+          </section>
         </div>
-      )}
+      </main>
+
+      <footer className="nn-foot">
+        <div className="nn-wrap">
+          <p><a href="https://nycsubway.app/lines">Subway lines ranked</a></p>
+          <p className="nn-also">See also {SIBLING_APPS.map((a) => <a key={a.href} href={a.href} title={a.desc}>{a.label}</a>)}</p>
+          <p>Built by <strong>Drevic</strong>. Custom web apps. <a href="https://drevic.com?ref=nycsubway" target="_blank" rel="noreferrer">drevic.com <ArrowUpRight className="inline w-4 h-4" /></a></p>
+        </div>
+      </footer>
 
       {/* ABOUT / METHODOLOGY */}
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
@@ -2362,7 +1934,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
         <DataTableModal
           lines={subwayData.lines}
           onClose={() => setShowTableModal(false)}
-          onSelectLine={handleSelectLine}
+          onSelectLine={goLine}
         />
       )}
     </div>
