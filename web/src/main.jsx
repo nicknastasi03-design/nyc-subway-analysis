@@ -2,8 +2,6 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'leaflet/dist/leaflet.css'
 import './index.css'
-import './motion.css'
-import './motion.js'
 import NycNowBar from './components/NycNowBar.jsx'
 
 // Heavy code + 9.7 MB of MTA data load after first paint, in parallel.

@@ -1,3 +1,11 @@
+/* The All tools menu closes on a tap anywhere outside it, on Escape, and when you come back to the page. On its own, so nothing below can stop it. */
+(function () {
+  function shut(e, all) { [].forEach.call(document.querySelectorAll('details.menu[open]'), function (m) { if (all || !(e.target.closest && m.contains(e.target) && e.target !== m)) m.open = false }) }
+  document.addEventListener('click', function (e) { shut(e) }, true);
+  document.addEventListener('keydown', function (e) { var m = e.key === 'Escape' && document.querySelector('details.menu[open]'); if (m) { m.open = false; m.querySelector('summary').focus() } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) shut(e, true) });
+})();
+
 /* NYC Now motion. Optional: nothing waits on it. Load in <head>, without defer (pagereveal fires early). */
 (function () {
   'use strict';
