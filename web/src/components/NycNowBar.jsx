@@ -60,7 +60,7 @@ export default function NycNowBar({ current }) {
           {tool && (
             <span className="flex min-w-0 items-center gap-2.5 text-[0.9375rem] font-medium text-[var(--nn-muted)]">
               <span aria-hidden="true">/</span>
-              <span className="truncate">{tool.name}</span>
+              <span className="truncate">Subway</span>
             </span>
           )}
         </div>
