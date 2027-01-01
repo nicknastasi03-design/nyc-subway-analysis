@@ -83,7 +83,7 @@ export default function NycNowBar({ current }) {
                     <li key={t.slug}>
                       <a href={`${HUB}/${t.slug}`} aria-current={t.slug === current ? "page" : undefined}>
                         {/* Lazy, and inside a closed menu, so nothing loads until it opens */}
-                        <img src={`${HUB}/assets/caps/${t.slug}-free-s.webp?v=3`} width={240} height={240} alt="" loading="lazy" decoding="async" />
+                        <img src={`${HUB}/assets/caps/${t.slug}-free-s.webp?v=4`} width={240} height={240} alt="" loading="lazy" decoding="async" />
                         {t.name}
                       </a>
                     </li>
