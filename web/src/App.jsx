@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
-  Star,
+  Star, Share,
   Table2,
   Wrench,
 } from 'lucide-react'
@@ -847,6 +847,20 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
       : `${liveAlerts.length} other MTA notice${liveAlerts.length === 1 ? '' : 's'}, planned work included.${checked}`
   }
 
+  // The picture names the line, never the station someone picked.
+  const shareAnswer = () => {
+    const mine = selectedLine ? liveAlerts.filter((a) => lineHasAlert(a, selectedLine)).length : 0
+    window.NYCShare?.open({
+      slug: 'subway',
+      title: selectedLine ? 'Subway delays' : 'Across the whole subway',
+      answer: big,
+      notes: [
+        selectedLine ? (mine ? `${mine} MTA alert${mine === 1 ? '' : 's'} on this line, planned work included.` : 'No alerts posted for this line.') : delayed.length ? `On the ${listNames(delayed)}.` : 'No line has an MTA delay alert.',
+        'Delays change by the minute, so open the link for the latest.',
+      ],
+    })
+  }
+
   const ridersShown = useCountUp(simulation.dailyRidersLate)
   const costShown = useCountUp(simulation.dailyCost)
 
@@ -873,6 +887,11 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
               ) : (
                 <button type="button" className="nn-solid" onClick={() => openPlace(selectedLine ? 'line' : 'alerts')}>
                   {selectedLine ? `See the ${lineName(selectedLine)} report` : 'Read the alerts'}
+                </button>
+              )}
+              {alertsState === 'ok' && (
+                <button type="button" className="nn-soft" onClick={shareAnswer}>
+                  <Share className="w-4 h-4" /> Share this
                 </button>
               )}
               {myCommute && (
