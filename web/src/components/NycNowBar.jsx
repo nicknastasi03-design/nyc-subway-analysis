@@ -51,7 +51,7 @@ export default function NycNowBar({ current }) {
     <nav aria-label="NYC Now tools" className="nn-top" data-cat="transit">
       <div className="nn-wrap nn-top-in">
         <div className="nn-brand">
-          <a href={`${HUB}/?ref=${current}`} className="nn-home">
+          <a href={`${HUB}/`} className="nn-home">
             <img src={MARK} width={30} height={30} alt="" />
             NYC Now
           </a>
@@ -81,7 +81,7 @@ export default function NycNowBar({ current }) {
                     <li key={t.slug}>
                       <a href={`${HUB}/${t.slug}`} aria-current={t.slug === current ? "page" : undefined}>
                         {/* Lazy, and inside a closed menu, so nothing loads until it opens */}
-                        <img src={`${HUB}/assets/caps/${t.slug}-free-s.webp?v=2`} width={240} height={240} alt="" loading="lazy" decoding="async" />
+                        <img src={`${HUB}/assets/caps/${t.slug}-free-s.webp?v=3`} width={240} height={240} alt="" loading="lazy" decoding="async" />
                         {t.name}
                       </a>
                     </li>

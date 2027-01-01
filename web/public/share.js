@@ -43,7 +43,7 @@
     var s = c.slug, t = TOOLS[s] || [c.tool, c.cat || 'housing', c.source], o = {}, k; for (k in c) o[k] = c[k];
     o.color = COLOR[t[1]] || COLOR.housing; o.tool = c.tool || t[0]; o.source = c.source || 'Source: ' + t[2]; o.title = mine(plain(c.title || '')); o.answer = mine(plain(c.answer || '')).replace(/([^.])\.$/, '$1');
     o.big = c.big == null ? '' : String(c.big); o.unit = c.unit || ''; o.notes = (c.notes || []).filter(Boolean).map(plain).map(mine).filter(Boolean); o.date = c.date || stamp();
-    o.short = c.short || 'nycnow.app/' + s; o.url = c.url || 'https://nycnow.app/' + s + '?ref=share' + (c.q || ''); o.pic = c.pic || (t[3] ? '/' + s + '/caps/' + s + '-free.webp?v=1' : '/assets/caps/' + s + '-free.webp');
+    o.short = c.short || 'nycnow.app/' + s; o.url = c.url || 'https://nycnow.app/' + s + '?ref=share' + (c.q || ''); o.pic = c.pic || (t[3] ? '/' + s + '/caps/' + s + '-free.webp?v=2' : '/assets/caps/' + s + '-free.webp?v=2');
     o.head = c.head || 'Share this result'; o.text = c.text || (o.title ? o.title + (/\?$/.test(o.title) ? ' ' : ': ') : '') + (o.answer || o.big + ' ' + o.unit).replace(/[.]$/, '') + '.'; o.file = c.file || 'nyc-now-' + s + '.png'; return o;
   }
   function answer(c, el) {

@@ -903,7 +903,7 @@ export default function App({ subwayData, stationsData, parsedGeojson, safetyDat
           </div>
 
           <div className="nn-obj">
-            <img data-motion-object src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=1`} width="1200" height="1118" alt="" />
+            <img data-motion-object src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=2`} width="1200" height="1118" alt="" />
           </div>
 
           <div className="nn-controls">

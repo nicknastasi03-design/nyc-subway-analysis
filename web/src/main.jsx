@@ -30,7 +30,7 @@ function Root() {
           <p className="nn-big">{error ? 'The subway did not load.' : 'Checking the MTA.'}</p>
           <p className="nn-say">{error ? 'Check your connection and try again.' : 'Loading the map and line records.'}</p>
           {error && <button type="button" className="nn-solid" onClick={() => location.reload()}>Try again</button>}
-          <img src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=1`} width="1200" height="1118" alt="" />
+          <img src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=2`} width="1200" height="1118" alt="" />
         </div>
       </div>
     )

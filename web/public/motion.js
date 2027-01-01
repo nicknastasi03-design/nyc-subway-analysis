@@ -11,7 +11,7 @@
 (function () {
   var d = document, still = matchMedia('(prefers-reduced-motion:reduce)'), mouse = matchMedia('(hover:hover) and (pointer:fine)'), HOST = 'a.tool,.feat,.pad a,.nn-pad a,.model,.nn-model,.nn-obj', live = null, over = null, at = [0, 0], loaded = false, engine = null;
   var hub = /(^|\.)(nycnow\.app|localhost)$|^127\./.test(location.hostname) ? '' : 'https://nycnow.app';
-  function load() { return engine || (engine = new Promise(function (ok, no) { var s = d.createElement('script'); s.src = hub + '/assets/act.js?v=1'; s.async = true; s.onload = function () { window.nnAct ? ok(window.nnAct) : no() }; s.onerror = function () { s.remove(); engine = null; no() }; d.head.appendChild(s) })) }
+  function load() { return engine || (engine = new Promise(function (ok, no) { var s = d.createElement('script'); s.src = hub + '/assets/act.js?v=2'; s.async = true; s.onload = function () { window.nnAct ? ok(window.nnAct) : no() }; s.onerror = function () { s.remove(); engine = null; no() }; d.head.appendChild(s) })) }
   function picture(host) { var l = host.querySelectorAll('img'), i, m; for (i = 0; i < l.length; i++) if ((m = /caps\/(\w+)-free/.exec(l[i].currentSrc || l[i].src))) return { img: l[i], slug: m[1] }; return null }
   /* where the object is really drawn: inside padding, and inside any empty bars */
   function inner(b, ratio, low) { var w = Math.min(b.w, b.h * ratio), h = w / ratio; return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) * (low ? 1 : .5), w: w, h: h } }
