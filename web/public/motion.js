@@ -9,7 +9,7 @@
 /* The 3D objects move when you point at them: drawn live by /assets/act.js (source: shared/3d/live.js). On its own, so nothing else waits on it.
    A mouse plays them and they turn towards it; a tool page's object also plays once when it comes into view, and on a tap. */
 (function () {
-  var d = document, still = matchMedia('(prefers-reduced-motion:reduce)'), mouse = matchMedia('(hover:hover) and (pointer:fine)'), HOST = 'a.tool,.feat,.pad a,.nn-pad a,.model,.nn-model,.nn-obj', live = null, over = null, at = [0, 0], loaded = d.readyState === 'complete', engine = null;
+  var d = document, still = matchMedia('(prefers-reduced-motion:reduce)'), mouse = matchMedia('(hover:hover) and (pointer:fine)'), HOST = 'a.tool,.feat,.pad a,.nn-pad a,.model,.nn-model,.nn-obj', live = null, over = null, at = [0, 0], loaded = false, engine = null;
   var hub = /(^|\.)(nycnow\.app|localhost)$|^127\./.test(location.hostname) ? '' : 'https://nycnow.app';
   function load() { return engine || (engine = new Promise(function (ok, no) { var s = d.createElement('script'); s.src = hub + '/assets/act.js?v=1'; s.async = true; s.onload = function () { window.nnAct ? ok(window.nnAct) : no() }; s.onerror = function () { s.remove(); engine = null; no() }; d.head.appendChild(s) })) }
   function picture(host) { var l = host.querySelectorAll('img'), i, m; for (i = 0; i < l.length; i++) if ((m = /caps\/(\w+)-free/.exec(l[i].currentSrc || l[i].src))) return { img: l[i], slug: m[1] }; return null }
@@ -21,8 +21,8 @@
     if (s.objectFit === 'contain') b = inner(b, img.naturalWidth / img.naturalHeight, / 100%$/.test(s.objectPosition)); return inner(b, ratio);
   }
   function stop() { live = null; if (window.nnAct) nnAct.stop() }
-  function play(host) {
-    if (still.matches || !loaded || live === host) return; var p = picture(host); if (!p) return; if (!p.img.naturalWidth) return void p.img.addEventListener('load', function () { if (over === host) play(host) }, { once: true }); live = host;
+  function play(host, first) {
+    if (still.matches || !loaded || live === host) return; var p = picture(host); if (!p) return; if (!p.img.naturalWidth) return void p.img.addEventListener('load', function () { if (over === host || first && !live) play(host) }, { once: true }); live = host;
     load().then(function (A) {
       if (live !== host || !p.img.isConnected || !A.has(p.slug)) return; var img = p.img, b = area(img, A.ratio(p.slug)), was = img.style.objectPosition, box = null;
       if (b.w < 8) return void (live = null);
@@ -56,16 +56,20 @@
     var line = [], busy = false, idle = window.requestIdleCallback || function (f) { setTimeout(f, 120) };
     function next() { if (busy || !line.length) return; busy = true; idle(function () { var s = line.shift(); load().then(function (A) { return A.has(s) && A.prep(s) }).catch(function () {}).then(function () { busy = false; next() }) }) }
     var o = new IntersectionObserver(function (l) { l.forEach(function (x) { if (!x.isIntersecting) return; o.unobserve(x.target); var p = picture(x.target); if (p) line.push(p.slug) }); next() }, { rootMargin: '300px' });
-    [].forEach.call(d.querySelectorAll('.feat,a.tool,.model,.nn-model,.nn-obj'), function (h) { o.observe(h) });
+    var seen = [], n = 0; (function look() { [].forEach.call(d.querySelectorAll('.feat,a.tool,.model,.nn-model,.nn-obj'), function (h) { if (seen.indexOf(h) < 0) { seen.push(h); o.observe(h) } }); if (n++ < 10) setTimeout(look, 1500) })();
   }
+  /* starts once the page can be used, not once every picture is in: on a slow connection that can be ten seconds later */
   function settled() {
-    loaded = true; var c = navigator.connection; if (still.matches || c && c.saveData || !window.IntersectionObserver) return;
-    setTimeout(function () {
-      if (mouse.matches) ready();
-      var h = d.querySelector('.model,.nn-model,.nn-obj,.feat'); if (h) new IntersectionObserver(function (l, o) { if (!l[l.length - 1].isIntersecting) return; o.disconnect(); if (!live) play(h) }, { threshold: .6 }).observe(h);
-    }, 700);
+    loaded = true; if (over) play(over); var c = navigator.connection; if (still.matches || c && c.saveData || !window.IntersectionObserver) return;
+    if (mouse.matches) load().then(ready, function () {});
+    /* some pages draw their object late, so look again for a while */
+    var tries = 0; (function find() {
+      var h = d.querySelector('.model,.nn-model,.nn-obj,.feat'); if (!h) return void (tries++ < 40 && setTimeout(find, 500));
+      new IntersectionObserver(function (l, o) { if (!l[l.length - 1].isIntersecting) return; o.disconnect(); if (!live) play(h, true) }, { threshold: .6 }).observe(h);
+    })();
   }
-  if (loaded) settled(); else addEventListener('load', settled);
+  function soon() { var gone = false, go = function () { if (!gone) { gone = true; settled() } }; if (d.readyState === 'complete') return void setTimeout(go, 700); addEventListener('load', function () { setTimeout(go, 700) }); setTimeout(go, 2000) }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', soon); else soon();
 })();
 
 /* NYC Now motion. Optional: nothing waits on it. Load in <head>, without defer (pagereveal fires early). */
