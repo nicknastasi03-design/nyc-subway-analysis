@@ -51,7 +51,7 @@ export default function NycNowBar({ current }) {
     <nav aria-label="NYC Now tools" className="nn-top" data-cat="transit">
       <div className="nn-wrap nn-top-in">
         <div className="nn-brand">
-          <a href={`${HUB}/?ref=${current}`} className="nn-home">
+          <a href={`${HUB}/`} className="nn-home">
             <img src={MARK} width={30} height={30} alt="" />
             NYC Now
           </a>
