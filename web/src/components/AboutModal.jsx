@@ -21,7 +21,7 @@ export default function AboutModal({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
-          <img src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=1`} width="1200" height="1118" alt="" className="-my-3 -ml-2 h-24 w-24 shrink-0" />
+          <img src={`${import.meta.env.BASE_URL}caps/subway-free.webp?v=2`} width="1200" height="1118" alt="" className="-my-3 -ml-2 h-24 w-24 shrink-0" />
           <h2 className="mr-auto self-center text-xl font-bold text-zinc-100">About nycsubway.app</h2>
           <button onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-zinc-100">
             <X className="h-5 w-5" />
