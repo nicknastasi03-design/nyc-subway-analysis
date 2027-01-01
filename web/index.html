@@ -24,8 +24,8 @@
     <script>(function(){var d=document.documentElement,k="nn-mode";function g(){try{return localStorage.getItem(k)}catch(e){return null}}function a(m){var on=m==="dark";if(on)d.setAttribute("data-mode","dark");else d.removeAttribute("data-mode");var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",on?"#0d2870":"#1747bd");var b=document.querySelector("[data-mode-toggle]");if(b)b.setAttribute("aria-pressed",String(on))}a(g());document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("[data-mode-toggle]");if(!b)return;var m=d.getAttribute("data-mode")==="dark"?"light":"dark";try{localStorage.setItem(k,m)}catch(x){}a(m)});window.addEventListener("storage",function(e){if(e.key===k)a(e.newValue)});document.addEventListener("DOMContentLoaded",function(){a(g())})})();</script>
     <script>if(location.hostname==="nycnow.app"){var s=document.createElement("script");s.async=true;s.src="/nn.js";document.head.appendChild(s)}</script>
       <link rel="stylesheet" href="%BASE_URL%motion.css?v=2" />
-    <script src="%BASE_URL%motion.js?v=5"></script>
-    <script src="%BASE_URL%share.js?v=1" defer></script>
+    <script src="%BASE_URL%motion.js?v=6"></script>
+    <script src="%BASE_URL%share.js?v=2" defer></script>
   </head>
   <body>
     <div id="root">
